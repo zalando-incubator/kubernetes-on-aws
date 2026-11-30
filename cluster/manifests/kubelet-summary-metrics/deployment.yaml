@@ -28,6 +28,10 @@ spec:
       containers:
       - name: proxy
         image: container-registry.zalando.net/teapot/kubelet-summary-metrics:main-67
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+        args:
+          - --use-apiserver-proxy
+{{- end }}
         resources:
           limits:
             cpu: "{{.Cluster.ConfigItems.kubelet_summary_metrics_cpu}}"
