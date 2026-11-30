@@ -994,8 +994,13 @@ etcd_instance_type: "t3.medium"
 
 etcd_scalyr_key: ""
 
+{{ if eq .Cluster.Alias "teapot" }}
+etcd_ami_amd64: {{ amiID "zalando-ubuntu-etcd-test-v3.5.33-amd64-pr-49-21" "861068367966"}}
+etcd_ami_arm64: {{ amiID "zalando-ubuntu-etcd-test-v3.5.33-arm64-pr-49-21" "861068367966"}}
+{{ else }}
 etcd_ami_amd64: {{ amiID "zalando-ubuntu-etcd-production-v3.5.33-amd64-main-49" "861068367966"}}
 etcd_ami_arm64: {{ amiID "zalando-ubuntu-etcd-production-v3.5.33-arm64-main-49" "861068367966"}}
+{{ end }}
 
 cluster_dns: "coredns"
 coredns_log_svc_names: "true"
