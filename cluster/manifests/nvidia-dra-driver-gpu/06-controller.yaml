@@ -1,0 +1,57 @@
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+# NVIDIA nvidia-dra-driver-gpu chart 25.12.0 (Apache-2.0). Nebius control-plane
+# nodes are not schedulable, so the upstream control-plane node affinity is omitted.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nvidia-dra-driver-gpu-controller
+  namespace: kube-system
+  labels:
+    application: kubernetes
+    component: nvidia-dra-driver-gpu-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      nvidia-dra-driver-gpu-component: controller
+  template:
+    metadata:
+      labels:
+        application: kubernetes
+        component: nvidia-dra-driver-gpu-controller
+        nvidia-dra-driver-gpu-component: controller
+    spec:
+      priorityClassName: system-node-critical
+      serviceAccountName: nvidia-dra-driver-gpu-service-account-controller
+      containers:
+      - name: compute-domain
+        image: nvcr.io/nvidia/k8s-dra-driver-gpu:v25.12.0
+        imagePullPolicy: IfNotPresent
+        command: ["compute-domain-controller", "-v", "$(LOG_VERBOSITY)"]
+        resources:
+          requests:
+            memory: 512Mi
+          limits:
+            memory: 512Mi
+        env:
+        - name: LOG_VERBOSITY
+          value: "4"
+        - name: LOG_VERBOSITY_CD_DAEMON
+          value: "4"
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: IMAGE_NAME
+          value: nvcr.io/nvidia/k8s-dra-driver-gpu:v25.12.0
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      tolerations:
+      - effect: NoSchedule
+        key: node-role.kubernetes.io/control-plane
+        operator: Exists
+{{- end }}
