@@ -1,0 +1,52 @@
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ecr-credentials-refresher
+  namespace: kube-system
+  labels:
+    application: kubernetes
+    component: ecr-credentials-refresher
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      deployment: ecr-credentials-refresher
+  template:
+    metadata:
+      labels:
+        deployment: ecr-credentials-refresher
+        application: kubernetes
+        component: ecr-credentials-refresher
+    spec:
+      serviceAccountName: ecr-credentials-refresher-sa
+      containers:
+        - name: main
+          image: "registry.opensource.zalan.do/cloud-platform/ecr-credentials-refresher:main-1"
+          args:
+            - --registry=926694233939.dkr.ecr.eu-central-1.amazonaws.com
+          env:
+            - name: AWS_REGION
+              value: "eu-central-1"
+            # The pod bypasses the admission controller, so configure IRSA explicitly.
+            - name: AWS_ROLE_ARN
+              value: "arn:aws:iam::{{ .Cluster.InfrastructureAccountID }}:role/{{ .Cluster.LocalID }}-app-ecr-credentials-refresher"
+            - name: AWS_WEB_IDENTITY_TOKEN_FILE
+              value: "/var/run/secrets/eks.amazonaws.com/serviceaccount/token"
+            # - name: OTEL_EXPORTER_OTLP_ENDPOINT
+            #   value: "tracing.platform-infrastructure-test.zalan.do:8443"
+          volumeMounts:
+            - name: aws-token
+              mountPath: "/var/run/secrets/eks.amazonaws.com/serviceaccount"
+              readOnly: true
+      volumes:
+        - name: aws-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+                  audience: "sts.amazonaws.com"
+{{- end }}
