@@ -1,58 +1,58 @@
 {{- if eq .Cluster.Provider "zalando-nebius" }}
 # ServiceAccount used by the ECR credential-refresher CronJob.
-# Its identity (system:serviceaccount:kube-system:ecr-refresher-sa) must match
+# Its identity (system:serviceaccount:kube-system:ecr-credentials-refresher-sa) must match
 # the `sub` condition in the ECR refresher IAM role's trust policy for
 # AssumeRoleWithWebIdentity to succeed.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: ecr-refresher-sa
+  name: ecr-credentials-refresher-sa
   namespace: kube-system
   labels:
-    application: ecr-refresher
-    component: ecr-refresher
+    application: kubernetes
+    component: ecr-credentials-refresher
   annotations:
-    eks.amazonaws.com/role-arn: "arn:aws:iam::{{ .Cluster.InfrastructureAccountID }}:role/{{ .Cluster.LocalID }}-app-ecr-refresher"
+    eks.amazonaws.com/role-arn: "arn:aws:iam::{{ .Cluster.InfrastructureAccountID }}:role/{{ .Cluster.LocalID }}-app-ecr-credentials-refresher"
 ---
-# ClusterRole + ClusterRoleBinding granting ecr-refresher-sa permission to
+# ClusterRole + ClusterRoleBinding granting ecr-credentials-refresher-sa permission to
 # discover namespaces, manage the "ecr-registry-credentials" secret, and patch
 # the "default" ServiceAccount in every namespace.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: ecr-refresher
+  name: ecr-credentials-refresher
   labels:
     application: kubernetes
-    component: ecr-refresher
+    component: ecr-credentials-refresher
 rules:
   - apiGroups: [""]
     resources: ["namespaces"]
-    verbs: ["list"]
+    verbs: ["get", "watch", "list"]
   - apiGroups: [""]
     resources: ["secrets"]
     resourceNames: ["ecr-registry-credentials"]
-    verbs: ["get", "update", "patch"]
+    verbs: ["get", "watch", "list", "update", "patch"]
   - apiGroups: [""]
     resources: ["secrets"]
     verbs: ["create"] # create has no resourceNames support; needed for first-time secret creation
   - apiGroups: [""]
     resources: ["serviceaccounts"]
     resourceNames: ["default"]
-    verbs: ["get", "patch"]
+    verbs: ["get", "watch", "list", "patch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: ecr-refresher
+  name: ecr-credentials-refresher
   labels:
     application: kubernetes
-    component: ecr-refresher
+    component: ecr-credentials-refresher
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: ecr-refresher
+  name: ecr-credentials-refresher
 subjects:
   - kind: ServiceAccount
-    name: ecr-refresher-sa
+    name: ecr-credentials-refresher-sa
     namespace: kube-system
 {{- end }}

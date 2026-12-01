@@ -38,7 +38,7 @@ webhooks:
       matchExpressions:
         - key: component
           operator: NotIn
-          values: ["admission-controller", "ecr-refresher"]
+          values: ["admission-controller", "ecr-credentials-refresher"]
 {{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
@@ -87,7 +87,7 @@ webhooks:
       matchExpressions:
         - key: component
           operator: NotIn
-          values: ["admission-controller", "ecr-refresher"]
+          values: ["admission-controller", "ecr-credentials-refresher"]
 {{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
@@ -196,7 +196,7 @@ webhooks:
       matchExpressions:
         - key: component
           operator: NotIn
-          values: ["ecr-refresher"]
+          values: ["ecr-credentials-refresher"]
 {{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
@@ -222,7 +222,7 @@ webhooks:
       matchExpressions:
         - key: component
           operator: NotIn
-          values: ["ecr-refresher"]
+          values: ["ecr-credentials-refresher"]
 {{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
@@ -250,7 +250,7 @@ webhooks:
       matchExpressions:
         - key: component
           operator: NotIn
-          values: ["admission-controller"]
+          values: ["admission-controller"{{ if eq .Cluster.Provider "zalando-nebius" }}, "ecr-credentials-refresher"{{ end }}]
 {{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
@@ -397,11 +397,11 @@ webhooks:
       matchExpressions:
         - key: component
           operator: NotIn
-          values: ["admission-controller", "ecr-refresher"]
+          values: ["admission-controller", "ecr-credentials-refresher"]
     # The refresher also patches default ServiceAccounts in other namespaces.
     matchConditions:
-      - name: 'exclude-ecr-refresher-requests'
-        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:ecr-refresher-sa"'
+      - name: 'exclude-ecr-credentials-refresher-requests'
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:ecr-credentials-refresher-sa"'
 {{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
@@ -636,7 +636,7 @@ webhooks:
       matchExpressions:
         - key: component
           operator: NotIn
-          values: ["admission-controller", "ecr-refresher"]
+          values: ["admission-controller", "ecr-credentials-refresher"]
 {{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
@@ -834,7 +834,7 @@ webhooks:
       matchExpressions:
         - key: component
           operator: NotIn
-          values: ["ecr-refresher"]
+          values: ["ecr-credentials-refresher"]
   {{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
