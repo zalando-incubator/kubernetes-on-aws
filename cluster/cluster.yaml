@@ -15,11 +15,11 @@ Resources:
       Url: "https://{{ .Cluster.ConfigItems.oidc_provider }}/{{ .Cluster.ID }}"
       ClientIdList:
         - sts.amazonaws.com
-  NebiusECRRefresherIAMRole:
+  ECRCredentialsRefresherIAMRole:
     Type: AWS::IAM::Role
     DependsOn: NebiusOIDCProvider
     Properties:
-      RoleName: "{{ .Cluster.LocalID }}-app-ecr-refresher"
+      RoleName: "{{ .Cluster.LocalID }}-app-ecr-credentials-refresher"
       Path: /
       AssumeRolePolicyDocument: !Sub
         - |
@@ -35,7 +35,7 @@ Resources:
                 "Condition": {
                   "StringEquals": {
                     "${OIDC}:aud": "sts.amazonaws.com",
-                    "${OIDC}:sub": "system:serviceaccount:kube-system:ecr-refresher-sa"
+                    "${OIDC}:sub": "system:serviceaccount:kube-system:ecr-credentials-refresher-sa"
                   }
                 }
               }
