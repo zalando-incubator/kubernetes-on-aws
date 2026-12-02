@@ -7,6 +7,13 @@ metadata:
     component: teapot-admission-controller
 webhooks:
   - name: pod-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
 {{- if eq .Cluster.Provider "zalando-eks"}}
     # avoid admission-control applying to the admission-controller components (🐔🥚)
     objectSelector:
@@ -61,6 +68,13 @@ webhooks:
         resources: ["pods", "pods/ephemeralcontainers"]
 {{- if eq .Cluster.ConfigItems.teapot_admission_controller_inject_environment_variables "true" }}
   - name: pod-binding-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
 {{- if eq .Cluster.Provider "zalando-eks"}}
     # avoid admission-control applying to the admission-controller components (🐔🥚)
     objectSelector:
@@ -109,6 +123,13 @@ webhooks:
         resources: ["pods/binding"]
 {{- end }}
   - name: storageclass-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
       service:
@@ -139,6 +160,10 @@ webhooks:
     matchConditions:
       - name: exclude-nebius-node-users
         expression: '!request.userInfo.username.startsWith("system:node:computeinstance")'
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
 {{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
@@ -160,6 +185,13 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["nodes"]
   - name: configmap-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
 {{- if eq .Cluster.Provider "zalando-eks"}}
     # avoid admission-control applying to the admission-controller components (🐔🥚)
     objectSelector:
@@ -192,6 +224,13 @@ webhooks:
         resources: ["configmaps"]
   - name: cronjob-admitter.teapot.zalan.do
 {{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
+{{- if eq .Cluster.Provider "zalando-nebius" }}
     objectSelector:
       matchExpressions:
         - key: component
@@ -217,6 +256,13 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["cronjobs"]
   - name: job-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
 {{- if eq .Cluster.Provider "zalando-nebius" }}
     objectSelector:
       matchExpressions:
@@ -244,6 +290,13 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["jobs"]
   - name: deployment-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
 {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
     # avoid admission-control applying to the admission-controller components (🐔🥚)
     objectSelector:
@@ -272,6 +325,13 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["deployments"]
   - name: statefulset-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
       service:
@@ -297,6 +357,12 @@ webhooks:
     matchConditions:
     - name: "exclude-by-name"
       expression: "oldObject == null || !(oldObject.metadata.name in ['eniconfigs.crd.k8s.amazonaws.com', 'nodediagnostics.eks.amazonaws.com', 'mountpoints3podattachments.s3.csi.aws.com'])"
+{{- else if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
 {{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
@@ -318,6 +384,13 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["customresourcedefinitions"]
   - name: stack-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
       service:
@@ -337,6 +410,13 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["stacks"]
   - name: stackset-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
       service:
@@ -356,6 +436,13 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["stacksets"]
   - name: hpa-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
       service:
@@ -402,6 +489,10 @@ webhooks:
     matchConditions:
       - name: 'exclude-ecr-credentials-refresher-requests'
         expression: 'request.userInfo.username != "system:serviceaccount:kube-system:ecr-credentials-refresher-sa"'
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
 {{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
@@ -424,6 +515,13 @@ webhooks:
         resources: ["serviceaccounts"]
 {{- if eq .Cluster.ConfigItems.teapot_admission_controller_check_daemonset_resources "true" }}
   - name: daemonset-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
 {{- if eq .Cluster.Provider "zalando-eks"}}
     # avoid admission-control applying to the admission-controller components (🐔🥚)
     objectSelector:
@@ -463,6 +561,13 @@ webhooks:
         resources: ["daemonsets"]
 {{- end }}
   - name: priorityclass-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
       service:
@@ -483,6 +588,13 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["priorityclasses"]
   - name: postgresql-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
       service:
@@ -503,6 +615,13 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["postgresqls"]
   - name: namespace-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
       service:
@@ -523,6 +642,13 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["namespaces"]
   - name: service-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
 {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
     # avoid admission-control applying to the admission-controller components (🐔🥚)
     objectSelector:
@@ -552,6 +678,13 @@ webhooks:
         resources: ["services"]
 
   - name: ingress-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
       service:
@@ -572,6 +705,13 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["ingresses"]
   - name: routegroup-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
       service:
@@ -594,6 +734,13 @@ webhooks:
 
 {{- if eq .Cluster.ConfigItems.skipper_resources_validate_application_label "true" }}
   - name: applicationlabel-validation-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
       service:
@@ -621,6 +768,13 @@ webhooks:
 
 {{- if eq .Cluster.ConfigItems.teapot_admission_controller_enable_rolebinding_webhook "true" }}
   - name: rolebinding-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+    matchConditions:
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+{{- end }}
 {{- if eq .Cluster.Provider "zalando-eks"}}
     # avoid admission-control applying to the admission-controller components (🐔🥚)
     objectSelector:
@@ -688,6 +842,12 @@ webhooks:
     matchConditions:
       - name: 'exclude-privileged-groups'
         expression: 'request.userInfo.groups.all(g, !(g in ["okta:common/administrator", "zalando:administrator"]))'
+      {{- if eq .Cluster.Provider "zalando-nebius" }}
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+      {{- end }}
   - name: namespaced-deny-admitter.teapot.zalan.do
     clientConfig:
       {{- if or (eq .Cluster.Provider "zalando-eks") (eq .Cluster.Provider "zalando-nebius") }}
@@ -716,6 +876,10 @@ webhooks:
         scope: "Namespaced"
     matchConditions:
       {{- if eq .Cluster.Provider "zalando-nebius"}}
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
       - name: 'exclude-privileged-groups-nebius'
         expression: 'request.userInfo.groups.all(g, !(g in ["nebius:admin", "system:nodes", "system:serviceaccounts:kube-system", "okta:common/administrator"]))'
       {{- end }}
@@ -783,6 +947,10 @@ webhooks:
         scope: "Namespaced"
     matchConditions:
       {{- if eq .Cluster.Provider "zalando-nebius"}}
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
       - name: 'exclude-privileged-groups-nebius'
         expression: 'request.userInfo.groups.all(g, !(g in ["nebius:admin", "system:nodes", "system:serviceaccounts:kube-system", "okta:common/administrator"]))'
       {{- end }}
@@ -818,6 +986,10 @@ webhooks:
         scope: "Cluster"
     matchConditions:
       {{- if eq .Cluster.Provider "zalando-nebius"}}
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
       - name: 'exclude-privileged-groups-nebius'
         expression: 'request.userInfo.groups.all(g, !(g in ["nebius:admin", "system:nodes", "system:serviceaccounts:kube-system", "okta:common/administrator"]))'
       {{- end }}
@@ -856,6 +1028,12 @@ webhooks:
         apiVersions: ["v1"]
         resources: ["clusterroles"]
     matchConditions:
+      {{- if eq .Cluster.Provider "zalando-nebius" }}
+      - name: exclude-cilium-operator
+        expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
+      - name: exclude-kubernetes-admin
+        expression: 'request.userInfo.username != "kubernetes-admin"'
+      {{- end }}
       - name: 'exclude-privileged-groups'
         expression: 'request.userInfo.groups.all(g, !(g in ["system:masters", "system:nodes", "system:serviceaccounts:kube-system", "okta:common/administrator", "zalando:administrator"]))'
       {{- if eq .Cluster.Provider "zalando-eks"}}
