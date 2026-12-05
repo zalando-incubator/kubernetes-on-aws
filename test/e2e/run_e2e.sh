@@ -261,6 +261,16 @@ if [ "$stackset_e2e" = true ]; then
     E2E_NAMESPACE="${namespace}" ./stackset-e2e -test.parallel 20
 fi
 
+# Clean up function for the e2e load test
+cleanup_loadtest_e2e() {
+  # The function is idempotent, so it can be called even when the ingress does not exist
+  # We need to clean up the loadtest-prometheus ingress to avoid leaking route53 records
+  kubectl -n loadtest-e2e delete ing prometheus --ignore-not-found
+}
+
+# Register the cleanup function to trap exits
+trap cleanup_loadtest_e2e EXIT
+
 if [ "$loadtest_e2e" = true ]; then
     if [ "$E2E_SKIP_CLUSTER_UPDATE" == "true" ]; then
         echo "Skipping loadtest-e2e because E2E_SKIP_CLUSTER_UPDATE is true"
@@ -291,6 +301,8 @@ if [ "$loadtest_e2e" = true ]; then
   >&2 echo "DEBUG: e2e loadtest not OK: $not_ok"
   >&2 echo "DEBUG: e2e loadtest OK: $ok"
 
+  cleanup_loadtest_e2e
+
   if [ "${ok%.*}" -lt 1000 ]
   then
     >&2 echo "FAIL: e2e loadtest too few ok count $ok"
@@ -299,10 +311,10 @@ if [ "$loadtest_e2e" = true ]; then
     >&2 echo "FAIL: e2e loadtest did not reach 99.999% OK rate"
     exit 2
   fi
-
-  # clean up the loadtest-prometheus ingress, otherwise we will leak route53 records
-  kubectl -n loadtest-e2e delete ing prometheus
 fi
+
+# Unregister the cleanup function for the e2e load test
+trap - EXIT
 
 if [ "$decommission_cluster" = true ]; then
     describe_stack="$(aws --region "$REGION" cloudformation describe-stacks --stack-name "${LOCAL_ID}" --query "Stacks[0].Tags" 2>&1)"
