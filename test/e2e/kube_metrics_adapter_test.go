@@ -208,6 +208,10 @@ func (tc *CustomMetricTestCase) Run() {
 		// Create an Ingress since RPS based scaling relies on it
 		ingressCreate, err := tc.kubeClient.NetworkingV1().Ingresses(ns).Create(context.TODO(), tc.ingress, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the Ingress so we don't leak route53 records
+		defer func() {
+			_ = tc.kubeClient.NetworkingV1().Ingresses(ns).Delete(context.TODO(), ingressCreate.Name, metav1.DeleteOptions{})
+		}()
 
 		_, err = tc.jig.WaitForIngressAddress(context.TODO(), tc.kubeClient, ns, ingressCreate.Name, 10*time.Minute)
 		framework.ExpectNoError(err)
@@ -223,6 +227,10 @@ func (tc *CustomMetricTestCase) Run() {
 		// Create a RouteGroup since RPS based scaling relies on it
 		rgCreate, err := tc.rgClient.ZalandoV1().RouteGroups(ns).Create(context.TODO(), tc.routegroup, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the RouteGroup so we don't leak route53 records
+		defer func() {
+			_ = tc.rgClient.ZalandoV1().RouteGroups(ns).Delete(context.TODO(), rgCreate.Name, metav1.DeleteOptions{})
+		}()
 
 		_, err = waitForRouteGroup(tc.rgClient, rgCreate.Name, rgCreate.Namespace, 10*time.Minute)
 		framework.ExpectNoError(err)
@@ -233,6 +241,7 @@ func (tc *CustomMetricTestCase) Run() {
 	framework.ExpectNoError(err)
 
 	waitForReplicas(tc.deployment.ObjectMeta.Name, tc.framework.Namespace.ObjectMeta.Name, tc.kubeClient, 15*time.Minute, tc.scaledReplicas)
+
 }
 
 func cleanDeploymentToScale(f *framework.Framework, kubeClient kubernetes.Interface, deployment *appsv1.Deployment) {

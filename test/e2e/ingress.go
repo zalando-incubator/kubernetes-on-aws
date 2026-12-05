@@ -154,6 +154,10 @@ var __ = describe("Ingress tests simple", func() {
 		ing := createIngress(serviceName, hostName, ns, "/", netv1.PathTypeImplementationSpecific, labels, nil, port)
 		ingressCreate, err := cs.NetworkingV1().Ingresses(ns).Create(context.TODO(), ing, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the Ingress so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.NetworkingV1().Ingresses(ns).Delete(context.TODO(), ing.Name, metav1.DeleteOptions{})
+		})
 
 		addr, err := jig.WaitForIngressAddress(context.TODO(), cs, ns, ingressCreate.Name, waitTime)
 		framework.ExpectNoError(err)
@@ -369,6 +373,10 @@ var ___ = describe("Ingress tests paths", func() {
 		ing := createIngress(serviceName, hostName, ns, "/", netv1.PathTypeImplementationSpecific, labels, nil, port)
 		ingressCreate, err := cs.NetworkingV1().Ingresses(ns).Create(context.TODO(), ing, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the Ingress so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.NetworkingV1().Ingresses(ns).Delete(context.TODO(), ing.Name, metav1.DeleteOptions{})
+		})
 
 		addr, err := jig.WaitForIngressAddress(context.TODO(), cs, ns, ingressCreate.Name, waitTime)
 		framework.ExpectNoError(err)
@@ -527,6 +535,10 @@ var ____ = describe("Ingress tests custom routes - 1", func() {
 		ing := createIngress(serviceName, hostName, ns, "/", netv1.PathTypeImplementationSpecific, labels, nil, port)
 		ingressCreate, err := cs.NetworkingV1().Ingresses(ns).Create(context.TODO(), ing, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the Ingress so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.NetworkingV1().Ingresses(ns).Delete(context.TODO(), ing.Name, metav1.DeleteOptions{})
+		})
 
 		addr, err := jig.WaitForIngressAddress(context.TODO(), cs, ns, ingressCreate.Name, waitTime)
 		framework.ExpectNoError(err)
@@ -665,6 +677,10 @@ var _____ = describe("Ingress tests paths", func() {
 		ing := createIngress(serviceName, hostName, ns, "/", netv1.PathTypeImplementationSpecific, labels, nil, port)
 		ingressCreate, err := cs.NetworkingV1().Ingresses(ns).Create(context.TODO(), ing, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the Ingress so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.NetworkingV1().Ingresses(ns).Delete(context.TODO(), ing.Name, metav1.DeleteOptions{})
+		})
 
 		addr, err := jig.WaitForIngressAddress(context.TODO(), cs, ns, ingressCreate.Name, waitTime)
 		framework.ExpectNoError(err)
@@ -849,6 +865,10 @@ var _______ = describe("Ingress tests simple NLB", func() {
 		ing := createIngress(serviceName, hostName, ns, "/", netv1.PathTypeImplementationSpecific, labels, annotations, port)
 		ingressCreate, err := cs.NetworkingV1().Ingresses(ns).Create(context.TODO(), ing, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the Ingress so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.NetworkingV1().Ingresses(ns).Delete(context.TODO(), ing.Name, metav1.DeleteOptions{})
+		})
 
 		addr, err := jig.WaitForIngressAddress(context.TODO(), cs, ns, ingressCreate.Name, waitTime)
 		framework.ExpectNoError(err)

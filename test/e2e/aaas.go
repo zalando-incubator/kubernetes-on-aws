@@ -7,13 +7,14 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	"net/http"
+	"time"
+
 	netv1 "k8s.io/api/networking/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/kubernetes/test/e2e/framework"
 	admissionapi "k8s.io/pod-security-admission/api"
-	"net/http"
-	"time"
 )
 
 var _ = Describe("Ingress tests for OPA filters", func() {
@@ -39,6 +40,13 @@ var _ = Describe("Ingress tests for OPA filters", func() {
 		port = 8080
 
 		ingressCreate = createIngressWithInfo(serviceName, hostName, ns, port, cs, jig)
+	})
+
+	// Clean up the Ingress so we don't leak route53 records
+	AfterEach(func() {
+		if ingressCreate != nil {
+			_ = cs.NetworkingV1().Ingresses(ns).Delete(context.TODO(), ingressCreate.Name, metav1.DeleteOptions{})
+		}
 	})
 
 	It("opaAuthorizeRequest filter should pass through authorized requests [Ingress] [Opa]", func() {
