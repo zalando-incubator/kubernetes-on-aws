@@ -83,6 +83,10 @@ var _ = describe("RouteGroup ALB creation", func() {
 		})
 		rgCreate, err := cs.ZalandoV1().RouteGroups(ns).Create(context.TODO(), rg, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the RouteGroup so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.ZalandoV1().RouteGroups(ns).Delete(context.TODO(), rg.Name, metav1.DeleteOptions{})
+		})
 		addr, err := waitForRouteGroup(cs, rgCreate.Name, rgCreate.Namespace, 10*time.Minute)
 		framework.ExpectNoError(err)
 		rgGot, err := cs.ZalandoV1().RouteGroups(ns).Get(context.TODO(), rg.Name, metav1.GetOptions{ResourceVersion: "0"})
@@ -158,6 +162,10 @@ rBackend: Path("/backend") -> inlineContent("%s") -> <shunt>;`,
 		})
 		rgCreate, err := cs.ZalandoV1().RouteGroups(ns).Create(context.TODO(), rg, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the RouteGroup so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.ZalandoV1().RouteGroups(ns).Delete(context.TODO(), rg.Name, metav1.DeleteOptions{})
+		})
 		_, err = waitForRouteGroup(cs, rgCreate.Name, rgCreate.Namespace, 10*time.Minute)
 		framework.ExpectNoError(err)
 		rgGot, err := cs.ZalandoV1().RouteGroups(ns).Get(context.TODO(), rg.Name, metav1.GetOptions{ResourceVersion: "0"})
@@ -256,6 +264,10 @@ rBackend4: Path("/router-response") -> inlineContent("NOT OK") -> <shunt>;
 		})
 		rgCreate, err := cs.ZalandoV1().RouteGroups(ns).Create(context.TODO(), rg, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the RouteGroup so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.ZalandoV1().RouteGroups(ns).Delete(context.TODO(), rg.Name, metav1.DeleteOptions{})
+		})
 		_, err = waitForRouteGroup(cs, rgCreate.Name, rgCreate.Namespace, 10*time.Minute)
 		framework.ExpectNoError(err)
 		rgGot, err := cs.ZalandoV1().RouteGroups(ns).Get(context.TODO(), rg.Name, metav1.GetOptions{ResourceVersion: "0"})
@@ -362,6 +374,10 @@ rBackend: Path("/backend") -> inlineContent("%s") -> <shunt>;
 		})
 		rgCreate, err := cs.ZalandoV1().RouteGroups(ns).Create(context.TODO(), rg, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the RouteGroup so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.ZalandoV1().RouteGroups(ns).Delete(context.TODO(), rg.Name, metav1.DeleteOptions{})
+		})
 		_, err = waitForRouteGroup(cs, rgCreate.Name, rgCreate.Namespace, 10*time.Minute)
 		framework.ExpectNoError(err)
 		rgGot, err := cs.ZalandoV1().RouteGroups(ns).Get(context.TODO(), rg.Name, metav1.GetOptions{ResourceVersion: "0"})
@@ -462,6 +478,10 @@ rBackend: Path("/backend") -> inlineContent("%s") -> <shunt>;`,
 		})
 		rgCreate, err := cs.ZalandoV1().RouteGroups(ns).Create(context.TODO(), rg, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the RouteGroup so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.ZalandoV1().RouteGroups(ns).Delete(context.TODO(), rg.Name, metav1.DeleteOptions{})
+		})
 		_, err = waitForRouteGroup(cs, rgCreate.Name, rgCreate.Namespace, 10*time.Minute)
 		framework.ExpectNoError(err)
 		rgGot, err := cs.ZalandoV1().RouteGroups(ns).Get(context.TODO(), rg.Name, metav1.GetOptions{ResourceVersion: "0"})
@@ -616,6 +636,10 @@ rBackend: Path("/blue-green") -> status(202) -> inlineContent("%s") -> <shunt>;`
 			})
 		rgCreate, err := cs.ZalandoV1().RouteGroups(ns).Create(context.TODO(), rg, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the RouteGroup so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.ZalandoV1().RouteGroups(ns).Delete(context.TODO(), rg.Name, metav1.DeleteOptions{})
+		})
 		_, err = waitForRouteGroup(cs, rgCreate.Name, rgCreate.Namespace, 10*time.Minute)
 		framework.ExpectNoError(err)
 		rgGot, err := cs.ZalandoV1().RouteGroups(ns).Get(context.TODO(), rg.Name, metav1.GetOptions{ResourceVersion: "0"})
@@ -697,6 +721,10 @@ rBackend: Path("/blue-green") -> status(202) -> inlineContent("%s") -> <shunt>;`
 		})
 		rgCreate, err := cs.ZalandoV1().RouteGroups(ns).Create(context.TODO(), rg, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the RouteGroup so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.ZalandoV1().RouteGroups(ns).Delete(context.TODO(), rg.Name, metav1.DeleteOptions{})
+		})
 		_, err = waitForRouteGroup(cs, rgCreate.Name, rgCreate.Namespace, 10*time.Minute)
 		framework.ExpectNoError(err)
 		rgGot, err := cs.ZalandoV1().RouteGroups(ns).Get(context.TODO(), rg.Name, metav1.GetOptions{ResourceVersion: "0"})
@@ -747,6 +775,10 @@ rBackend: Path("/blue-green") -> status(202) -> inlineContent("%s") -> <shunt>;`
 		rg.Spec.Hosts = append(rg.Spec.Hosts, hostName2) // add second hostname
 		rgCreate, err := cs.ZalandoV1().RouteGroups(ns).Create(context.TODO(), rg, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the RouteGroup so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.ZalandoV1().RouteGroups(ns).Delete(context.TODO(), rg.Name, metav1.DeleteOptions{})
+		})
 		_, err = waitForRouteGroup(cs, rgCreate.Name, rgCreate.Namespace, 10*time.Minute)
 		framework.ExpectNoError(err)
 		rgGot, err := cs.ZalandoV1().RouteGroups(ns).Get(context.TODO(), rg.Name, metav1.GetOptions{ResourceVersion: "0"})

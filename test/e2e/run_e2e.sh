@@ -299,6 +299,9 @@ if [ "$loadtest_e2e" = true ]; then
     >&2 echo "FAIL: e2e loadtest did not reach 99.999% OK rate"
     exit 2
   fi
+
+  # clean up the loadtest-prometheus ingress, otherwise we will leak route53 records
+  kubectl -n loadtest-e2e delete ing prometheus
 fi
 
 if [ "$decommission_cluster" = true ]; then
