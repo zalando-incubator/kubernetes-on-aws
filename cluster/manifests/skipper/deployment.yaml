@@ -182,6 +182,10 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.name
+{{ if eq .Cluster.ConfigItems.skipper_ingress_open_telemetry_observability_enabled "true" }}
+        - name: OTEL_GO_X_OBSERVABILITY
+          value: "true"
+{{ end }}
         - name: LIGHTSTEP_TOKEN
           valueFrom:
             secretKeyRef:
