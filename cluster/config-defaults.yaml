@@ -21,7 +21,7 @@ karpenter_feature_reserved_capacity: "true"
 # available ODCRs by default. Karpenter will still use the
 # capacityReservationSelectorTerms during scheduling to prioritize ODCRs when
 # scaling out.
-karpenter_capacity_reservation_preference_open: "false"
+karpenter_capacity_reservation_preference_open: "true"
 
 # enable Karpenter's node repair feature. When true, Karpenter will attempt to
 # repair nodes that are unhealthy.
@@ -464,6 +464,8 @@ skipper_ingress_open_telemetry_bsp_max_queue_size: 2048
 skipper_ingress_open_telemetry_bsp_max_export_batch_size: 512
 skipper_ingress_open_telemetry_bsp_schedule_delay: "5s"
 skipper_ingress_open_telemetry_bsp_export_timeout: "5s"
+skipper_ingress_open_telemetry_observability_enabled: "false"
+
 
 # flavour can be "prometheus" or "otel", both can be used by "prometheus,otel"
 skipper_ingress_metrics_flavour: "prometheus"
@@ -919,7 +921,7 @@ teapot_admission_controller_runtime_policy_spot_hard_assignment: "false"
 # Reservation nodes (capacity-type=reserved), the pod side of
 # karpenter_feature_reserved_capacity: true. Flip per cluster once its
 # admission-controller knows the key; older images ignore it.
-teapot_admission_controller_runtime_policy_reserved_capacity: "false"
+teapot_admission_controller_runtime_policy_reserved_capacity: "true"
 
 # Enable and configure prevent scale down annotation
 teapot_admission_controller_prevent_scale_down_enabled: "true"
@@ -1025,8 +1027,8 @@ tracing_coredns_local_zone_traces_endpoint: ""
 # AMI id given the image name and the Image AWS account owner.
 #
 # [0]: https://github.com/zalando-incubator/cluster-lifecycle-manager/blob/8a9bd1cb2d094038a9e23e646421f8146b48886a/provisioner/template.go#L116
-kuberuntu_image_v1_36_new_amd64: {{ amiID "zalando-ubuntu-jammy-22.04-kubernetes-production-v1.36.6-amd64-master-448" "861068367966" }}
-kuberuntu_image_v1_36_new_arm64: {{ amiID "zalando-ubuntu-jammy-22.04-kubernetes-production-v1.36.6-arm64-master-448" "861068367966" }}
+kuberuntu_image_v1_37_new_amd64: {{ amiID "zalando-ubuntu-jammy-22.04-kubernetes-production-v1.37.2-amd64-master-448" "861068367966" }}
+kuberuntu_image_v1_37_new_arm64: {{ amiID "zalando-ubuntu-jammy-22.04-kubernetes-production-v1.37.2-arm64-master-448" "861068367966" }}
 
 # This is used to determine which AMI to use for the cluster or individual node
 # pools. Possible values are 'new' or 'old'
