@@ -16,7 +16,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -qq bc curl
 
 ARG KUBE_VERSION
 RUN curl -L -s --fail "https://dl.k8s.io/${KUBE_VERSION}/kubernetes-client-linux-${TARGETARCH}.tar.gz" -o "kubernetes-client-linux-${TARGETARCH}.tar.gz" && \
-    printf "50a0fed97d5ffd7e41b81d63a15c569e5dcfa320bdb2df950260aeeb90106b09464d93f5c470b7c5177a04855b1c414a209cbdeaf7b700d5a205bdc85e6726a6 kubernetes-client-linux-amd64.tar.gz\na6d4dbd0c765f354747e58f524342d289cd88343a747776e219fd47ace7df4bf5b629ddacf7600c739c7fceddede5b0c4f8aa1da7eb0aa64f7d4e9a0a99ef0c7 kubernetes-client-linux-arm64.tar.gz" | grep "${TARGETARCH}" | sha512sum -c - && \
+    printf "e6366e529cdb10d41f89edd1745ecb0cd0c05ccbb8c4b37ddc192d51c5faf1e0f0b27cf7a6fe868b53c2e6b0fca86a714c233d604b2b2852bfcdacca0a60b32f kubernetes-client-linux-amd64.tar.gz\n9c1b2138e0951d82d96221d7377b8e49055ec83e0bd7f0a4d7c61adc9a76483a37d0badd9701f1a9290e5255e01a65db901aed49cf1a1daafd91a45eac9df9a5 kubernetes-client-linux-arm64.tar.gz" | grep "${TARGETARCH}" | sha512sum -c - && \
     tar xvf "kubernetes-client-linux-${TARGETARCH}.tar.gz" --strip-components 3 kubernetes/client/bin/ && \
     rm "kubernetes-client-linux-${TARGETARCH}.tar.gz" && \
     mv kubectl /usr/bin/kubectl
