@@ -81,6 +81,10 @@ var _ = describe("Ingress canary test", func() {
 		service := createServiceTypeLoadBalancer(loadBalancerServiceName, labels, lbAnnotations, selectors, port, targetPort)
 		_, err := cs.CoreV1().Services(ns).Create(ctx, service, metav1.CreateOptions{})
 		framework.ExpectNoError(err)
+		// Clean up the Service so we don't leak route53 records
+		DeferCleanup(func() {
+			_ = cs.CoreV1().Services(ns).Delete(ctx, loadBalancerServiceName, metav1.DeleteOptions{})
+		})
 
 		lb, err := waitForServiceLoadBalancer(ctx, loadBalancerServiceName, ns, cs)
 		framework.ExpectNoError(err)
