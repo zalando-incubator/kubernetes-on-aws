@@ -35,7 +35,10 @@ spec:
         - -resync
         - -resync-interval={{ .Cluster.ConfigItems.skipper_pod_deletion_cost_controller_resync_interval }}
         # {{ end }}
-        image: container-registry.zalando.net/gwproxy/pod-deletion-cost-controller:main-51
+        - -eviction-dry-run
+        - -eviction-check-interval=1m
+        - -eviction-label-selector=application=skipper-ingress,component=ingress
+        image: container-registry-test.zalando.net/gwproxy/pod-deletion-cost-controller:pr-59-8
         name: pod-deletion-cost-controller
         terminationMessagePolicy: FallbackToLogsOnError
         ports:
