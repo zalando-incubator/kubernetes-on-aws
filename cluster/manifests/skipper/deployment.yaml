@@ -182,9 +182,9 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.name
-{{ if eq .name "skipper-ingress" }}
+{{ if eq .Cluster.ConfigItems.skipper_ingress_otel_exponential_histograms_enabled "true" }}
         - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
-          value: "http://skipper-metrics-collector-test.tracing.svc.cluster.local:4318/v1/metrics"
+          value: "http://otel-collector-skipper-metrics-collector.tracing.svc.cluster.local:4318/v1/metrics"
         - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
           value: base2_exponential_bucket_histogram
         - name: OTEL_RESOURCE_ATTRIBUTES
