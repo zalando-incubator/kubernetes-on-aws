@@ -309,7 +309,9 @@ rules:
 # {{ if .Cluster.ConfigItems.access_control_poweruser_all_resources_api_groups }}
 - apiGroups:
 # {{ range $group := split .Cluster.ConfigItems.access_control_poweruser_all_resources_api_groups "," }}
+# {{ if $group }}
   - "{{ $group }}"
+# {{ end }}
 # {{ end }}
   resources:
   - "*"
