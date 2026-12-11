@@ -306,6 +306,23 @@ rules:
   - update
   - patch
   - delete
+{{- if .Cluster.ConfigItems.access_control_poweruser_all_resources_api_groups }}
+- apiGroups:
+{{- range $group := split .Cluster.ConfigItems.access_control_poweruser_all_resources_api_groups "," }}
+  - "{{ $group }}"
+{{- end }}
+  resources:
+  - "*"
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - delete
+  - deletecollection
+  - patch
+  - update
+{{- end }}
 # {{ if eq .Cluster.ConfigItems.role_sync_controller_enabled "true" }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1

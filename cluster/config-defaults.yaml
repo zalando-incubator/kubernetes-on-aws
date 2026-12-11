@@ -1326,10 +1326,6 @@ deployment_service_status_service_role_name: "{{ .Cluster.LocalID }}-deployment-
 deployment_service_cf_auto_expand_enabled: "false"
 deployment_service_cf_update_source_branch_changes: "true"
 deployment_service_executor_cdp_permissions: "false"
-# Comma-separated API groups for which the deployment identity may grant RBAC on all resources of the group, for example
-# "httpcompositions.operator.zalando.org". Needed when an operator creates its CRDs at runtime, so a ClusterRole cannot
-# list the resources before they exist. Empty disables it.
-deployment_service_executor_wildcard_resource_api_groups: ""
 deployment_service_accountable_user_impersonation_enabled: "false"
 deployment_service_skip_mustache_rendering: "true"
 deployment_service_bucket_name: "zalando-deployment-service-{{ .Cluster.InfrastructureAccountID }}-{{ .Cluster.LocalID }}"
@@ -1537,6 +1533,12 @@ access_control_poweruser_create_tokenreviews: "false"
 # Enable users with the poweruser role to modify ClusterTrustBundles and
 # sign/attest signers. This is trust material, so it is disabled by default.
 access_control_poweruser_modify_certificates: "false"
+
+# Comma-separated API groups for which users with the poweruser role get access to all resources of the group, for
+# example "httpcompositions.operator.zalando.org". The deployment service uses the same role, so this also lets it
+# deploy RBAC for these groups: Kubernetes only lets an identity grant permissions it holds itself, and an operator that
+# creates its CRDs at runtime cannot have them listed up front. Empty disables it.
+access_control_poweruser_all_resources_api_groups: ""
 
 # Wiz Configs
 # When wiz_enable_runtime_sensor and wiz_enable_runtime_connector are set to true,
