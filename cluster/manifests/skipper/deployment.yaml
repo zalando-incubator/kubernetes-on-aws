@@ -1,7 +1,7 @@
 {{/* image-updater-bot detects *image variables so use name with suffix to disable it for the main image */}}
 
 
-{{ $main_image_updated_manually := "container-registry-test.zalando.net/builder-infrastructure/skipper-internal-test:v0.28.76-otel-exp-6a17b4a-multiarch" }}
+{{ $main_image_updated_manually := "container-registry-test.zalando.net/builder-infrastructure/skipper-internal-test:v0.28.76-otel-exp-f77dbe93-multiarch" }}
 {{ $canary_image := "container-registry.zalando.net/teapot/skipper-internal:v0.29.5-1642" }}
 
 {{/* Allow to override manually canary image by config item */}}
@@ -295,7 +295,7 @@ spec:
           - "-swarm-valkey-remote={{ .valkey_remote }}"
           - "-histogram-metric-buckets=.0001,.00025,.0005,.00075,.001,.0025,.005,.0075,.01,.025,.05,.075,.1,.2,.3,.4,.5,.75,1,2,3,4,5,7,10,15,20,30,60,120,300,600"
 {{ if eq .name "skipper-ingress" }}
-          - "-enable-otel-exponential-histograms"
+          - "-otel-histogram-aggregation=base2_exponential_bucket_histogram"
 {{ end }}
 {{if ne .Cluster.ConfigItems.skipper_ingress_response_size_buckets ""}}
           - "-response-size-buckets={{ .Cluster.ConfigItems.skipper_ingress_response_size_buckets }}"
