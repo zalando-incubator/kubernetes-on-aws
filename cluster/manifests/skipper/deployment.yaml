@@ -1,7 +1,7 @@
 {{/* image-updater-bot detects *image variables so use name with suffix to disable it for the main image */}}
 
 
-{{ $main_image_updated_manually := "container-registry.zalando.net/teapot/skipper-internal:v0.29.5-1642" }}
+{{ $main_image_updated_manually := "container-registry.zalando.net/teapot/skipper-internal:v0.29.10-1647" }}
 {{ $canary_image := "container-registry.zalando.net/teapot/skipper-internal:v0.29.10-1647" }}
 
 {{/* Allow to override manually canary image by config item */}}
@@ -241,7 +241,12 @@ spec:
           - "run.sh"
           - "skipper"
           - "-ensure-dataclients=inline,eskipfile-remote"
-          - "-enable-h2c-server={{ .Cluster.ConfigItems.skipper_h2c_enabled }}"
+          - "-enable-h2c-server={{ .Cluster.ConfigItems.skipper_h2c_server_enabled }}"
+          - "-enable-h2-server={{ .Cluster.ConfigItems.skipper_h2_server_enabled }}"
+          - "-enable-h3-server={{ .Cluster.ConfigItems.skipper_h3_server_enabled }}"
+          - "-enable-h2c-backend={{ .Cluster.ConfigItems.skipper_h2c_backend_enabled }}"
+          - "-enable-h2-backend={{ .Cluster.ConfigItems.skipper_h2_backend_enabled }}"
+          - "-enable-h3-backend={{ .Cluster.ConfigItems.skipper_h3_backend_enabled }}"
           - "-enable-copy-stream-pool"
           - "-validate-query={{ .Cluster.ConfigItems.skipper_validate_query }}"
           - "-validate-query-log={{ .Cluster.ConfigItems.skipper_validate_query_log }}"
