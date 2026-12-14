@@ -7,7 +7,7 @@ metadata:
   name: wiz-connector-agent
   namespace: "wiz"
   labels:
-    helm.sh/chart: wiz-broker-3.0.3
+    helm.sh/chart: wiz-broker-3.0.8
     application: "wiz"
     component: "connector"
     deployment: "wiz-connector-agent"
@@ -19,7 +19,7 @@ spec:
   template:
     metadata:
       labels:
-        helm.sh/chart: wiz-broker-3.0.3
+        helm.sh/chart: wiz-broker-3.0.8
         application: "wiz"
         component: "connector"
         deployment: "wiz-connector-agent"
@@ -87,9 +87,9 @@ spec:
           - name: K8S_DEPLOYMENT_NAME
             value: wiz-connector-agent
           - name: WIZ_CHART_VERSION
-            value: "3.0.3"
+            value: "3.0.8"
           - name: WIZ_IMAGE_REF
-            value: "container-registry.zalando.net/secops-systems/wiz-broker:3.0.21-main-10"
+            value: "container-registry.zalando.net/secops-systems/wiz-broker:3.0.26-main-12"
           - name: WIZ_USE_HATUNNEL # toggle WebSocket usage on
             value: "1"
           - name: WIZ_BROKER_HEARTBEAT_DISABLE_CLUSTER_ID
@@ -121,5 +121,19 @@ spec:
               memory: {{ .Cluster.ConfigItems.wiz_connector_memory }} 
             requests:
               cpu: {{ .Cluster.ConfigItems.wiz_connector_cpu }}
-              memory: {{ .Cluster.ConfigItems.wiz_connector_memory }} 
+              memory: {{ .Cluster.ConfigItems.wiz_connector_memory }}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/os
+                    operator: In
+                    values:
+                      - linux
+                  - key: kubernetes.io/arch
+                    operator: In
+                    values:
+                      - arm64
+                      - amd64
 {{end}}
