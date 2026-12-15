@@ -882,6 +882,8 @@ webhooks:
         expression: 'request.userInfo.username != "kubernetes-admin"'
       - name: 'exclude-privileged-groups-nebius'
         expression: 'request.userInfo.groups.all(g, !(g in ["nebius:admin", "system:nodes", "system:serviceaccounts:kube-system", "okta:common/administrator"]))'
+      - name: 'exclude-nebius-managed-users'
+        expression: '!request.userInfo.username.startsWith("mk8s:")'
       {{- end }}
       - name: 'exclude-privileged-groups'
         expression: 'request.userInfo.groups.all(g, !(g in ["system:masters", "system:nodes", "system:serviceaccounts:kube-system", "okta:common/administrator", "zalando:administrator"]))'
