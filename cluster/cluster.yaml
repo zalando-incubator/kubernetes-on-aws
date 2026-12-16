@@ -12,7 +12,7 @@ Resources:
   NebiusOIDCProvider:
     Type: AWS::IAM::OIDCProvider
     Properties:
-      Url: "https://{{ .Cluster.ConfigItems.oidc_provider }}/{{ .Cluster.ID }}"
+      Url: "https://{{ .Cluster.ConfigItems.oidc_provider }}/{{ .Values.NebiusClusterID }}"
       ClientIdList:
         - sts.amazonaws.com
   ECRCredentialsRefresherIAMRole:
@@ -41,7 +41,7 @@ Resources:
               }
             ]
           }
-        - OIDC: "{{ .Cluster.ConfigItems.oidc_provider }}/{{ .Cluster.ID }}"
+        - OIDC: "{{ .Cluster.ConfigItems.oidc_provider }}/{{ .Values.NebiusClusterID }}"
       ManagedPolicyArns:
         - "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
 {{- end }}
@@ -2252,7 +2252,7 @@ Resources:
 {{- if eq .Cluster.Provider "zalando-eks" }}
         - OIDC: !Select [1, !Split ["//", !GetAtt EKSCluster.OpenIdConnectIssuerUrl]]
 {{- else if eq .Cluster.Provider "zalando-nebius" }}
-        - OIDC: "{{ .Cluster.ConfigItems.oidc_provider }}/{{ .Cluster.ID }}"
+        - OIDC: "{{ .Cluster.ConfigItems.oidc_provider }}/{{ .Values.NebiusClusterID }}"
 {{- else }}
         - OIDC: "{{.Cluster.LocalID}}.{{.Values.hosted_zone}}"
 {{- end }}
@@ -3195,7 +3195,7 @@ Resources:
 {{- if eq .Cluster.Provider "zalando-eks" }}
         - OIDC: !Select [1, !Split ["//", !GetAtt EKSCluster.OpenIdConnectIssuerUrl]]
 {{- else if eq .Cluster.Provider "zalando-nebius" }}
-        - OIDC: "{{ .Cluster.ConfigItems.oidc_provider }}/{{ .Cluster.ID }}"
+        - OIDC: "{{ .Cluster.ConfigItems.oidc_provider }}/{{ .Values.NebiusClusterID }}"
 {{- else }}
         - OIDC: "{{.Cluster.LocalID}}.{{.Values.hosted_zone}}"
 {{- end }}
