@@ -35,63 +35,49 @@ resource "nebius_mk8s_v1_cluster" "this" {
   }
 }
 
-resource "nebius_mk8s_v1_node_group" "cpu" {
-  name      = "${var.name}-cpu-1"
+resource "nebius_mk8s_v1_node_group" "pool" {
+  for_each = var.node_pools
+
+  name      = "${var.name}-${each.key}"
   parent_id = nebius_mk8s_v1_cluster.this.id
-  labels    = merge(local.labels, { workload = "system" })
+  labels    = merge(local.labels, { workload = each.value.kind == "gpu" ? "gpu" : "system" })
 
   autoscaling = {
-    min_node_count = 0
-    max_node_count = var.cpu_nodes
+    min_node_count = each.value.min_size
+    max_node_count = each.value.max_size
   }
 
   template = {
     resources = {
-      platform = var.cpu_platform
-      preset   = var.cpu_preset
+      platform = each.value.platform
+      preset   = each.value.preset
     }
     boot_disk = {
       type           = "NETWORK_SSD"
-      size_gibibytes = var.disk_size_gibibytes
+      size_gibibytes = each.value.disk_size_gib
     }
-  }
-}
-
-resource "nebius_mk8s_v1_node_group" "gpu" {
-  count     = var.gpu_enabled ? 1 : 0
-  name      = "${var.name}-gpu-1"
-  parent_id = nebius_mk8s_v1_cluster.this.id
-  labels    = merge(local.labels, { workload = "gpu" })
-
-  autoscaling = {
-    min_node_count = 0
-    max_node_count = var.gpu_nodes
-  }
-
-  template = {
-    resources = {
-      platform = var.gpu_platform
-      preset   = var.gpu_preset
-    }
-    boot_disk = {
-      type           = "NETWORK_SSD"
-      size_gibibytes = var.disk_size_gibibytes
-    }
-    gpu_settings = {
-      dra            = true
-      drivers_preset = var.gpu_drivers_preset
-    }
-    taints = [
+    gpu_settings = each.value.kind == "gpu" ? {
+      dra            = each.value.gpu_dra
+      drivers_preset = each.value.gpu_drivers_preset
+    } : null
+    taints = each.value.kind == "gpu" ? [
       {
         key    = "nvidia.com/gpu"
         value  = "true"
         effect = "NO_SCHEDULE"
       }
-    ]
-    metadata = {
+    ] : null
+    metadata = each.value.kind == "gpu" && each.value.gpu_dra ? {
       labels = {
         "zalando.org/nvidia-dra-enabled" = "true"
       }
+    } : null
+  }
+
+  lifecycle {
+    precondition {
+      condition     = length("${var.name}-${each.key}") <= 63
+      error_message = "The cluster name and node pool name must fit in a 63-character Nebius node group name."
     }
   }
 }

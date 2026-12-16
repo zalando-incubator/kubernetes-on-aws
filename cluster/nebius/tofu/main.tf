@@ -41,25 +41,18 @@ variable "subnet_id" {
   type    = string
   default = null
 }
-variable "cpu_nodes" {
-  type    = number
-  default = 2
-}
-variable "gpu_enabled" {
-  type    = bool
-  default = false
-}
-variable "gpu_nodes" {
-  type    = number
-  default = 1
-}
-variable "gpu_platform" {
-  type    = string
-  default = "gpu-h200-sxm"
-}
-variable "gpu_preset" {
-  type    = string
-  default = "1gpu-16vcpu-200gb"
+variable "node_pools" {
+  description = "Nebius node pools keyed by their stable registry names."
+  type = map(object({
+    kind               = string
+    platform           = string
+    preset             = string
+    min_size           = number
+    max_size           = number
+    disk_size_gib      = number
+    gpu_dra            = bool
+    gpu_drivers_preset = string
+  }))
 }
 
 module "cluster" {
@@ -70,13 +63,13 @@ module "cluster" {
   kubernetes_version            = var.kubernetes_version
   public_endpoint_allowed_cidrs = var.public_endpoint_allowed_cidrs
   oidc_providers                = var.oidc_providers
-  cpu_nodes                     = var.cpu_nodes
-  gpu_enabled                   = var.gpu_enabled
-  gpu_nodes                     = var.gpu_nodes
-  gpu_platform                  = var.gpu_platform
-  gpu_preset                    = var.gpu_preset
+  node_pools                    = var.node_pools
 }
 
 output "cluster_id" {
   value = module.cluster.cluster_id
+}
+
+output "node_group_ids" {
+  value = module.cluster.node_group_ids
 }

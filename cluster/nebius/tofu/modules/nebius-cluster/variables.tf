@@ -1,10 +1,10 @@
 variable "name" {
-  description = "Cluster name. Node group names are derived by adding -cpu-1 and -gpu-1."
+  description = "Cluster name. Node group names are derived by appending their pool names."
   type        = string
 
   validation {
-    condition     = length(var.name) <= 57 && can(regex("^[A-Za-z0-9]([A-Za-z0-9_-]*[A-Za-z0-9])?$", var.name))
-    error_message = "Name must be at most 57 characters, using letters, digits, hyphens or underscores, and start and end with a letter or digit."
+    condition     = length(var.name) <= 63 && can(regex("^[A-Za-z0-9]([A-Za-z0-9_-]*[A-Za-z0-9])?$", var.name))
+    error_message = "Name must be at most 63 characters, using letters, digits, hyphens or underscores, and start and end with a letter or digit."
   }
 }
 
@@ -64,56 +64,30 @@ variable "oidc_providers" {
   ]
 }
 
-variable "cpu_nodes" {
-  description = "Fixed number of CPU nodes."
-  type        = number
-  default     = 2
-}
+variable "node_pools" {
+  description = "Nebius node pools keyed by stable registry name."
+  type = map(object({
+    kind               = string
+    platform           = string
+    preset             = string
+    min_size           = number
+    max_size           = number
+    disk_size_gib      = number
+    gpu_dra            = bool
+    gpu_drivers_preset = string
+  }))
 
-variable "cpu_platform" {
-  description = "CPU node platform."
-  type        = string
-  default     = "cpu-d3"
-}
-
-variable "cpu_preset" {
-  description = "CPU node preset."
-  type        = string
-  default     = "4vcpu-16gb"
-}
-
-variable "gpu_enabled" {
-  description = "Create a GPU node group with DRA enabled."
-  type        = bool
-  default     = true
-}
-
-variable "gpu_nodes" {
-  description = "Fixed number of GPU nodes when the GPU group is enabled."
-  type        = number
-  default     = 1
-}
-
-variable "gpu_platform" {
-  description = "GPU platform available in the project's region."
-  type        = string
-  default     = "gpu-h200-sxm"
-}
-
-variable "gpu_preset" {
-  description = "GPU node preset."
-  type        = string
-  default     = "1gpu-16vcpu-200gb"
-}
-
-variable "gpu_drivers_preset" {
-  description = "Preinstalled NVIDIA driver preset; set to null to install drivers separately."
-  type        = string
-  default     = "cuda13.0"
-}
-
-variable "disk_size_gibibytes" {
-  description = "Boot disk size in GiB for CPU and GPU nodes."
-  type        = number
-  default     = 128
+  validation {
+    condition = alltrue([for name, pool in var.node_pools : try(
+      can(regex("^[A-Za-z0-9]([A-Za-z0-9_-]*[A-Za-z0-9])?$", name)) &&
+      contains(["cpu", "gpu"], pool.kind) &&
+      length(trimspace(pool.platform)) > 0 && length(trimspace(pool.preset)) > 0 &&
+      pool.min_size >= 0 && pool.min_size == floor(pool.min_size) &&
+      pool.max_size >= pool.min_size && pool.max_size == floor(pool.max_size) &&
+      pool.disk_size_gib > 0 && pool.disk_size_gib == floor(pool.disk_size_gib) &&
+      pool.gpu_dra != null,
+      false
+    )])
+    error_message = "Each pool needs a valid name, cpu/gpu kind, platform, preset, integer scaling bounds and positive disk size."
+  }
 }
