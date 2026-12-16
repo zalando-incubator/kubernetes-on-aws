@@ -11,6 +11,13 @@ kind: HorizontalPodAutoscaler
 metadata:
   name: skipper-ingress
   namespace: kube-system
+  # {{ if eq .Cluster.Alias "pg9-euc1-test" }}
+  annotations:
+    metric-config.external.skipper-desired-replicas.json-path/endpoint: >-
+      http://scaleahead.kube-system.svc:8080/autoscaling-metrics
+    metric-config.external.skipper-desired-replicas.json-path/json-key:
+      "$.replicas"
+  # {{ end }}
   labels:
     application: skipper-ingress
     component: ingress
@@ -50,6 +57,18 @@ spec:
         type: AverageValue
   {{ end }}
 {{ end }}
+  # {{ if eq .Cluster.Alias "pg9-euc1-test" }}
+  - type: External
+    external:
+      metric:
+        name: skipper-desired-replicas
+        selector:
+          matchLabels:
+            type: json-path
+      target:
+        type: AverageValue
+        averageValue: "1"
+  # {{ end }}
   behavior:
     scaleDown:
       stabilizationWindowSeconds: {{ .Cluster.ConfigItems.skipper_ingress_hpa_scale_down_wait }}
