@@ -13,6 +13,16 @@ webhooks:
         expression: 'request.userInfo.username != "system:serviceaccount:kube-system:cilium-operator"'
       - name: exclude-kubernetes-admin
         expression: 'request.userInfo.username != "kubernetes-admin"'
+      # Cilium must start before the admission controller is reachable. Exempt
+      # only creates of Cilium agent and Envoy pods in kube-system.
+      - name: exclude-nebius-cilium-pods
+        expression: >-
+          !(request.operation == "CREATE" &&
+            request.namespace == "kube-system" &&
+            object != null && has(object.metadata) &&
+            has(object.metadata.labels) &&
+            "app.kubernetes.io/name" in object.metadata.labels &&
+            object.metadata.labels["app.kubernetes.io/name"] in ["cilium-agent", "cilium-envoy"])
 {{- end }}
 {{- if eq .Cluster.Provider "zalando-eks"}}
     # avoid admission-control applying to the admission-controller components (🐔🥚)
