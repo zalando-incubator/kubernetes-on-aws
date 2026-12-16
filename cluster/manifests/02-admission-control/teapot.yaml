@@ -882,6 +882,9 @@ webhooks:
         expression: 'request.userInfo.username != "kubernetes-admin"'
       - name: 'exclude-privileged-groups-nebius'
         expression: 'request.userInfo.groups.all(g, !(g in ["nebius:admin", "system:nodes", "system:serviceaccounts:kube-system", "okta:common/administrator"]))'
+      # TODO: Revisit and restrict the klusterlet agent's kube-system access.
+      - name: 'exclude-klusterlet-agent'
+        expression: 'request.userInfo.username != "system:serviceaccount:open-cluster-management-agent:klusterlet-agent"'
       - name: 'exclude-nebius-managed-users'
         expression: '!request.userInfo.username.startsWith("mk8s:")'
       {{- end }}
