@@ -1,4 +1,7 @@
 # {{ $image := "926694233939.dkr.ecr.eu-central-1.amazonaws.com/production_namespace/teapot/kube-ingress-aws-controller:v0.22.9" }}
+# {{ if and (eq .Cluster.Provider "zalando-eks") (eq .Cluster.ConfigItems.kube_aws_ingress_controller_enable_cni_mode "true") }}
+# {{ $image = "926694233939.dkr.ecr.eu-central-1.amazonaws.com/staging_namespace/teapot/kube-ingress-aws-controller:pr-833-2" }}
+# {{ end }}
 # {{ $version := index (split $image ":") 1 }}
 
 apiVersion: apps/v1
@@ -49,6 +52,10 @@ spec:
 {{- end }}
 {{- if eq .Cluster.ConfigItems.kube_aws_ingress_controller_enable_cni_mode "true" }}
             - --target-access-mode=AWSCNI
+{{- if eq .Cluster.Provider "zalando-eks" }}
+            - --target-port-name=ingress-port
+            - --health-check-port=9999
+{{- end }}
             - --target-cni-namespace=kube-system
             - --target-cni-pod-labelselector=application=skipper-ingress,component=ingress
 {{- else }}
