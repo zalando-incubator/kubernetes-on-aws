@@ -1,0 +1,103 @@
+# {{ if eq .Cluster.Alias "pg9-euc1-test" }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: scaleahead
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: scaleahead
+  namespace: kube-system
+rules:
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    resourceNames: [skipper-ingress]
+    verbs: [get]
+  - apiGroups: [autoscaling.k8s.io]
+    resources: [verticalpodautoscalers]
+    resourceNames: [skipper-ingress]
+    verbs: [get]
+  - apiGroups: [autoscaling.k8s.io]
+    resources: [verticalpodautoscalers/status]
+    resourceNames: [skipper-ingress]
+    verbs: [update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: scaleahead
+  namespace: kube-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: scaleahead
+subjects:
+  - kind: ServiceAccount
+    name: scaleahead
+    namespace: kube-system
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scaleahead
+  namespace: kube-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      application: scaleahead
+      component: controller
+  template:
+    metadata:
+      labels:
+        application: scaleahead
+        component: controller
+    spec:
+      serviceAccountName: scaleahead
+      containers:
+        - name: controller
+          image: >-
+            926694233939.dkr.ecr.eu-central-1.amazonaws.com/staging_namespace/gwproxy/scaleahead:pr-1-6
+          env:
+            - name: CLUSTER_NAME
+              value: "{{ .Cluster.Alias }}"
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: plan
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: plan
+          configMap:
+            name: scaleahead-plan
+            optional: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scaleahead
+  namespace: kube-system
+spec:
+  selector:
+    application: scaleahead
+    component: controller
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+# {{ end }}
