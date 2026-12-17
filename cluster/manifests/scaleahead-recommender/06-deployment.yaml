@@ -1,0 +1,76 @@
+# {{ if eq .Cluster.Alias "pg9-euc1-test" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scaleahead-recommender
+  namespace: scaleahead
+  labels:
+    application: scaleahead
+    component: recommender
+  annotations:
+    team: gwproxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      application: scaleahead
+      component: recommender
+  template:
+    metadata:
+      labels:
+        application: scaleahead
+        component: recommender
+      annotations:
+        team: gwproxy
+    spec:
+      serviceAccountName: scaleahead-recommender
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: recommender
+          image: >-
+            926694233939.dkr.ecr.eu-central-1.amazonaws.com/staging_namespace/gwproxy/scaleahead-recommender:pr-24-10
+          args: ["serve", "--config", "/etc/recommender/config.json"]
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/recommender
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: scaleahead-recommender-config
+# {{ end }}

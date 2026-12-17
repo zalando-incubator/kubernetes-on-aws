@@ -1,0 +1,21 @@
+# {{ if eq .Cluster.Alias "pg9-euc1-test" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scaleahead-recommender
+  namespace: scaleahead
+  labels:
+    application: scaleahead
+    component: recommender
+spec:
+  type: ClusterIP
+  selector:
+    application: scaleahead
+    component: recommender
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+# {{ end }}
