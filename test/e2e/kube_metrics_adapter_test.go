@@ -157,7 +157,7 @@ var _ = describe("[HPA] Horizontal pod autoscaling (scale resource: Custom Metri
 			scaledReplicas:  scaledReplicas,
 			deployment:      simplePodDeployment(DeploymentName, int32(initialReplicas)),
 			routegroup:      routegroup,
-			hpa:             externalRPSHPA(DeploymentName, hostName, "100", metricTarget),
+			hpa:             externalRPSHPA(DeploymentName, hostName, "100", metricTarget, int32(1)),
 			service:         createServiceTypeClusterIP(DeploymentName, labels, 80, targetPort),
 			auxDeployments: []*appsv1.Deployment{
 				createVegetaDeployment(targetUrl, metricValue),
@@ -190,7 +190,7 @@ var _ = describe("[HPA] Horizontal pod autoscaling (scale resource: Custom Metri
 				scaledReplicas:  scaledReplicas,
 				deployment:      simplePodDeployment(DeploymentName, int32(initialReplicas)),
 				routegroup:      routegroup,
-				hpa:             externalRPSHPA(DeploymentName, hostName, "100", metricTarget),
+				hpa:             externalRPSHPA(DeploymentName, hostName, "100", metricTarget, int32(0)),
 				service:         createServiceTypeClusterIP(DeploymentName, labels, 80, targetPort),
 			},
 			metricValue: metricValue,
@@ -519,7 +519,7 @@ func podMetricHPA(deploymentName string, metricTargets map[string]int64) *autosc
 	}
 }
 
-func externalRPSHPA(deploymentName, host, weight string, target int64) *autoscaling.HorizontalPodAutoscaler {
+func externalRPSHPA(deploymentName, host, weight string, target int64, minReplicas int32) *autoscaling.HorizontalPodAutoscaler {
 	return externalHPA(
 		deploymentName,
 		map[string]int64{"foo": target},
@@ -527,11 +527,11 @@ func externalRPSHPA(deploymentName, host, weight string, target int64) *autoscal
 			"metric-config.external.foo.requests-per-second/hostnames": host,
 			"metric-config.external.foo.requests-per-second/weight":    weight,
 		},
+		minReplicas,
 	)
 }
 
-func externalHPA(deploymentName string, metricNameTargets map[string]int64, annotations map[string]string) *autoscaling.HorizontalPodAutoscaler {
-	var minReplicas int32 = 1
+func externalHPA(deploymentName string, metricNameTargets map[string]int64, annotations map[string]string, minReplicas int32) *autoscaling.HorizontalPodAutoscaler {
 	metrics := []autoscaling.MetricSpec{}
 	for metricName, target := range metricNameTargets {
 		metrics = append(metrics, autoscaling.MetricSpec{
