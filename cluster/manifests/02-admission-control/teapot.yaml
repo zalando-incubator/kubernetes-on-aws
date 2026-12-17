@@ -553,6 +553,15 @@ webhooks:
 
 {{- if eq .Cluster.ConfigItems.teapot_admission_controller_enforce_application_label "true" }}
   - name: applicationlabel-validation-admitter.teapot.zalan.do
+{{- if eq .Cluster.Provider "zalando-eks"}}
+    # avoid admission-control applying to the admission-controller components (🐔🥚)
+    objectSelector:
+      matchExpressions:
+        - key: component
+          operator: NotIn
+          values:
+            - "admission-controller"
+{{- end }}
     clientConfig:
       {{- if eq .Cluster.Provider "zalando-eks"}}
       service:
