@@ -314,12 +314,16 @@ func (tc *HPAScaleFromZeroTestCase) Run() {
 	// Wait for the deployment to scale to initialReplicas
 	waitForReplicas(tc.deployment.ObjectMeta.Name, tc.framework.Namespace.ObjectMeta.Name, tc.kubeClient, 15*time.Minute, tc.initialReplicas)
 
-	// 2. Create a vegeta deployment to with the initial metric value of 0.
-	metricValue := 0
-	newVegetaDeployment := createVegetaDeployment(tc.targetUrl, metricValue)
-	_, err = tc.kubeClient.AppsV1().Deployments(ns).Create(context.TODO(), newVegetaDeployment, metav1.CreateOptions{})
+	// 2. Create a vegeta deployment with an idle workload.
+	// Since we cannot set -rate=0, as that implies infinite requests, we bound the rate with duration
+	// after which the service will become idle and not generate any load, resulting in 0 RPS.
+	// The 1hr sleep will prevent the container from exiting and the Pod restarting the container to regenerate the load.
+	idleLoadDeployment := createVegetaDeployment(tc.targetUrl, tc.metricValue)
+	cmd := fmt.Sprintf("echo 'GET https://%s' | vegeta attack -rate=%d -duration=10s; sleep 3600", tc.targetUrl, tc.metricValue)
+	idleLoadDeployment.Spec.Template.Spec.Containers[0].Args = []string{cmd}
+	_, err = tc.kubeClient.AppsV1().Deployments(ns).Create(context.TODO(), idleLoadDeployment, metav1.CreateOptions{})
 	framework.ExpectNoError(err)
-	waitForReplicas(newVegetaDeployment.ObjectMeta.Name, tc.framework.Namespace.ObjectMeta.Name, tc.kubeClient, 15*time.Minute, int(*(newVegetaDeployment.Spec.Replicas)))
+	waitForReplicas(idleLoadDeployment.ObjectMeta.Name, tc.framework.Namespace.ObjectMeta.Name, tc.kubeClient, 15*time.Minute, int(*(idleLoadDeployment.Spec.Replicas)))
 
 	// 3. Create the HPA to let the deployment scale down to zero based on the new metric value.
 	_, err = tc.kubeClient.AutoscalingV2().HorizontalPodAutoscalers(ns).Create(context.TODO(), tc.hpa, metav1.CreateOptions{})
@@ -331,8 +335,8 @@ func (tc *HPAScaleFromZeroTestCase) Run() {
 	// 5. Update the vegeta deployment back to metric value provided in the test case.
 	vegetaDeployment, err := tc.kubeClient.AppsV1().Deployments(ns).Get(context.TODO(), "example-app-vegeta", metav1.GetOptions{})
 	framework.ExpectNoError(err)
-	cmd := fmt.Sprintf("echo 'GET https://%s' | vegeta attack -rate=%d", tc.targetUrl, tc.metricValue)
-	newVegetaDeployment = vegetaDeployment.DeepCopy()
+	cmd = fmt.Sprintf("echo 'GET https://%s' | vegeta attack -rate=%d", tc.targetUrl, tc.metricValue)
+	newVegetaDeployment := vegetaDeployment.DeepCopy()
 	newVegetaDeployment.Spec.Template.Spec.Containers[0].Args = []string{cmd}
 	_, err = tc.kubeClient.AppsV1().Deployments(ns).Update(context.TODO(), newVegetaDeployment, metav1.UpdateOptions{})
 	framework.ExpectNoError(err)
