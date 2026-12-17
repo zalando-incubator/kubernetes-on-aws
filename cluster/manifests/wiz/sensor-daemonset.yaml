@@ -6,7 +6,7 @@ kind: DaemonSet
 metadata:
   name: wiz-sensor
   labels:
-    helm.sh/chart: wiz-sensor-1.0.12757
+    helm.sh/chart: wiz-sensor-1.0.13551
     image/tag: v1
     dsimage/tag: v1
     application: "wiz"
@@ -24,7 +24,7 @@ spec:
   template:
     metadata:
       labels:
-        helm.sh/chart: wiz-sensor-1.0.12757
+        helm.sh/chart: wiz-sensor-1.0.13551
         image/tag: v1
         application: "wiz"
         component: "sensor"
@@ -41,6 +41,22 @@ spec:
         node-feature.zalando.org/wiz: enabled
         {{ end }}
         node.kubernetes.io/role: worker
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/os
+                    operator: In
+                    values:
+                      - linux
+                  - key: kubernetes.io/arch
+                    operator: In
+                    values:
+                      - arm64
+                      - amd64
+                      - s390x
+                      - ppc64le
       hostPID: true
       hostIPC: true
       tolerations:
@@ -68,6 +84,7 @@ spec:
             - FOWNER # file hashing
             - SYS_PTRACE # eBPF
             - SYSLOG # kernel symbol resolve
+            - LEASE # for safe mmap
             {{- if eq .Cluster.ConfigItems.wiz_enable_runtime_sensor_response_capabilities "true" }}
             - KILL # response
             {{- else }}
@@ -138,7 +155,7 @@ spec:
         - name: BACKEND_ENV
           value: prod
         - name: SENSOR_CLUSTER_NAME
-          value: 
+          value: ""
         - name: STDOUT_LOG
           value: error
         - name: POD_IMAGE_TAG
@@ -164,7 +181,7 @@ spec:
           value: "true"
           {{- end }}
         - name: HELM_CHART_VERSION
-          value: 1.0.12757
+          value: 1.0.13551
         - name: ALLOW_KUBELET_COMMUNICATION
           value: "false"
         - name: FORCE_KUBELET_COMMUNICATION
