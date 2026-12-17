@@ -1,7 +1,5 @@
 # {{ if eq .Cluster.Alias "pg9-euc1-test" }}
 ---
-# Ingress to port 8080 only from pods in the same namespace; all other
-# ingress is denied (a selected pod with no other matching rule).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -20,6 +18,13 @@ spec:
   ingress:
     - from:
         - podSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              application: scaleahead
+              component: controller
       ports:
         - protocol: TCP
           port: 8080
