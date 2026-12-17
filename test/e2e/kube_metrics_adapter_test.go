@@ -157,7 +157,7 @@ var _ = describe("[HPA] Horizontal pod autoscaling (scale resource: Custom Metri
 			scaledReplicas:  scaledReplicas,
 			deployment:      simplePodDeployment(DeploymentName, int32(initialReplicas)),
 			routegroup:      routegroup,
-			hpa:             externalRPSHPA(DeploymentName, hostName, "100", metricTarget, 1),
+			hpa:             externalRPSHPA(DeploymentName, hostName, "100", metricTarget),
 			service:         createServiceTypeClusterIP(DeploymentName, labels, 80, targetPort),
 			auxDeployments: []*appsv1.Deployment{
 				createVegetaDeployment(targetUrl, metricValue),
@@ -169,10 +169,11 @@ var _ = describe("[HPA] Horizontal pod autoscaling (scale resource: Custom Metri
 	It("should scale up from 0 replicas with external metric based on hostname RPS [CustomMetricsAutoscaling] [Zalando]", func() {
 		hostName := fmt.Sprintf("%s-%d.%s", DeploymentName, time.Now().UTC().Unix(), E2EHostedZone())
 
-		initialReplicas := 0
+		initialReplicas := 1
 		scaledReplicas := 1
 		metricValue := 10
 		metricTarget := int64(metricValue)
+		testScaleFromZero := true
 		labels := map[string]string{
 			"application": DeploymentName,
 		}
@@ -181,16 +182,17 @@ var _ = describe("[HPA] Horizontal pod autoscaling (scale resource: Custom Metri
 		targetUrl := hostName + "/metrics"
 		routegroup := createRouteGroup(DeploymentName, hostName, f.Namespace.Name, labels, nil, port)
 		tc := CustomMetricTestCase{
-			framework:       f,
-			kubeClient:      cs,
-			rgClient:        rgcs,
-			jig:             jig,
-			initialReplicas: initialReplicas,
-			scaledReplicas:  scaledReplicas,
-			deployment:      simplePodDeployment(DeploymentName, int32(initialReplicas)),
-			routegroup:      routegroup,
-			hpa:             externalRPSHPA(DeploymentName, hostName, "100", metricTarget, int32(initialReplicas)),
-			service:         createServiceTypeClusterIP(DeploymentName, labels, 80, targetPort),
+			framework:         f,
+			kubeClient:        cs,
+			rgClient:          rgcs,
+			jig:               jig,
+			initialReplicas:   initialReplicas,
+			scaledReplicas:    scaledReplicas,
+			deployment:        simplePodDeployment(DeploymentName, int32(initialReplicas)),
+			testScaleFromZero: testScaleFromZero,
+			routegroup:        routegroup,
+			hpa:               externalRPSHPA(DeploymentName, hostName, "100", metricTarget),
+			service:           createServiceTypeClusterIP(DeploymentName, labels, 80, targetPort),
 			auxDeployments: []*appsv1.Deployment{
 				createVegetaDeployment(targetUrl, metricValue),
 			},
@@ -200,18 +202,19 @@ var _ = describe("[HPA] Horizontal pod autoscaling (scale resource: Custom Metri
 })
 
 type CustomMetricTestCase struct {
-	framework       *framework.Framework
-	hpa             *autoscaling.HorizontalPodAutoscaler
-	kubeClient      kubernetes.Interface
-	rgClient        rgclient.Interface
-	jig             *ingressTestJig
-	deployment      *appsv1.Deployment
-	initialReplicas int
-	scaledReplicas  int
-	ingress         *netv1.Ingress
-	routegroup      *rgv1.RouteGroup
-	service         *corev1.Service
-	auxDeployments  []*appsv1.Deployment
+	framework         *framework.Framework
+	hpa               *autoscaling.HorizontalPodAutoscaler
+	kubeClient        kubernetes.Interface
+	rgClient          rgclient.Interface
+	jig               *ingressTestJig
+	deployment        *appsv1.Deployment
+	initialReplicas   int
+	scaledReplicas    int
+	testScaleFromZero bool
+	ingress           *netv1.Ingress
+	routegroup        *rgv1.RouteGroup
+	service           *corev1.Service
+	auxDeployments    []*appsv1.Deployment
 }
 
 func (tc *CustomMetricTestCase) Run() {
@@ -266,6 +269,18 @@ func (tc *CustomMetricTestCase) Run() {
 
 		_, err = waitForRouteGroup(tc.rgClient, rgCreate.Name, rgCreate.Namespace, 10*time.Minute)
 		framework.ExpectNoError(err)
+	}
+
+	// A special test case, where a deployment will be autoscaled to 0 replicas and then autoscaled back up.
+	// This scale down MUST be an autoscale, otherwise, the deployment will be marked as maintenance by the HPA
+	// and not scaled up again.
+	if tc.testScaleFromZero {
+		// Update the vegeta deployment to set the broadcasted metric value to 0.
+		// Create the HPA to let the deployment scale down to zero based on the metric value.
+		// Wait for replicas to be zero
+		// Update the vegeta deployment back to metric value provided in the test case.
+		// Wait for replicas to be 1
+		// Proceed to autoscale the deployment based on the higher metric value now. It should scale back up to 2.
 	}
 
 	// Autoscale the deployment
@@ -452,7 +467,7 @@ func podMetricHPA(deploymentName string, metricTargets map[string]int64) *autosc
 	}
 }
 
-func externalRPSHPA(deploymentName, host, weight string, target int64, minReplicas int32) *autoscaling.HorizontalPodAutoscaler {
+func externalRPSHPA(deploymentName, host, weight string, target int64) *autoscaling.HorizontalPodAutoscaler {
 	return externalHPA(
 		deploymentName,
 		map[string]int64{"foo": target},
@@ -460,11 +475,11 @@ func externalRPSHPA(deploymentName, host, weight string, target int64, minReplic
 			"metric-config.external.foo.requests-per-second/hostnames": host,
 			"metric-config.external.foo.requests-per-second/weight":    weight,
 		},
-		minReplicas,
 	)
 }
 
-func externalHPA(deploymentName string, metricNameTargets map[string]int64, annotations map[string]string, minReplicas int32) *autoscaling.HorizontalPodAutoscaler {
+func externalHPA(deploymentName string, metricNameTargets map[string]int64, annotations map[string]string) *autoscaling.HorizontalPodAutoscaler {
+	var minReplicas int32 = 1
 	metrics := []autoscaling.MetricSpec{}
 	for metricName, target := range metricNameTargets {
 		metrics = append(metrics, autoscaling.MetricSpec{
