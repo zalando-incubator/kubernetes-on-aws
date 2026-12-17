@@ -479,6 +479,14 @@ skipper_ingress_open_telemetry_observability_enabled: "false"
 # flavour can be "prometheus" or "otel", both can be used by "prometheus,otel"
 skipper_ingress_metrics_flavour: "prometheus"
 
+# skipper_ingress_otel_exponential_histograms_enabled makes Skipper record its
+# OTel duration histograms as base-2 exponential histograms (via
+# OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION) and push them to the
+# cluster-local otel-collector-skipper-metrics-collector, which forwards only the
+# exponential histograms to Dash0. Classic Prometheus metrics are unchanged.
+# Requires "otel" in skipper_ingress_metrics_flavour and Skipper >= v0.29.11.
+skipper_ingress_otel_exponential_histograms_enabled: "false"
+
 # skipper_combined_response_metrics sets the flag -combined-response-metrics.
 # It enables reporting combined response time metrics
 skipper_combined_response_metrics: "true"
@@ -1005,8 +1013,8 @@ etcd_instance_type: "t3.medium"
 
 etcd_scalyr_key: ""
 
-etcd_ami_amd64: {{ amiID "zalando-ubuntu-etcd-production-v3.5.33-amd64-main-49" "861068367966"}}
-etcd_ami_arm64: {{ amiID "zalando-ubuntu-etcd-production-v3.5.33-arm64-main-49" "861068367966"}}
+etcd_ami_amd64: {{ amiID "zalando-ubuntu-etcd-production-v3.5.33-amd64-main-50" "861068367966"}}
+etcd_ami_arm64: {{ amiID "zalando-ubuntu-etcd-production-v3.5.33-arm64-main-50" "861068367966"}}
 
 cluster_dns: "coredns"
 coredns_log_svc_names: "true"
