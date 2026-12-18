@@ -1,0 +1,229 @@
+# {{ if eq .Cluster.Alias "pg9-euc1-test" }}
+---
+# config.json settings follow the recommender's config contract; the three input
+# files are PLACEHOLDERS (copies of testdata/*.example.json) until the
+# forecaster and the profile generator deliver real ones.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scaleahead-recommender-config
+  namespace: scaleahead
+  labels:
+    application: scaleahead
+    component: recommender
+# yamllint disable rule:line-length
+data:
+  config.json: |
+    {
+      "settings": {
+        "forecast_path": "/etc/recommender/forecast.json",
+        "policy_path": "/etc/recommender/policy.json",
+        "profile_path": "/etc/recommender/profile.json",
+        "listen_addr": ":8080",
+        "plan_interval": "15m"
+      }
+    }
+  forecast.json: |
+    {
+      "schema_version": "2",
+      "forecast_id": "2026-12-17T09:00:00Z-skipper-ingress-pg9-euc1-test",
+      "generated_at": "2026-12-17T09:00:04Z",
+      "as_of": "2026-12-17T09:00:00Z",
+      "horizon": "1h",
+      "valid_until": "2026-12-17T10:00:00Z",
+      "target": {
+        "cluster": "pg9-euc1-test",
+        "namespace": "kube-system",
+        "workload": {
+          "kind": "Deployment",
+          "name": "skipper-ingress"
+        }
+      },
+      "demand": {
+        "cpu": {
+          "unit": "millicores",
+          "scope": "total_across_pods",
+          "statistic": "peak_over_horizon",
+          "quantile": 0.95,
+          "value": 84043,
+          "uncertainty": {
+            "p50": 79071,
+            "p90": 83719,
+            "p99": 84303
+          }
+        },
+        "rps": {
+          "unit": "requests_per_second",
+          "scope": "total_across_pods",
+          "statistic": "peak_over_horizon",
+          "quantile": 0.95,
+          "value": 99803,
+          "uncertainty": null
+        },
+        "memory": {
+          "unit": "bytes",
+          "scope": "per_pod",
+          "statistic": "peak_over_horizon",
+          "quantile": 0.99,
+          "value": 432440494,
+          "uncertainty": {
+            "p50": 386493440,
+            "p99": 432440494
+          },
+          "informational": true
+        }
+      },
+      "confidence": {
+        "score": 0.8,
+        "reasons": [
+          "volatile_demand"
+        ]
+      },
+      "inputs": {
+        "metrics_file": "metrics.parquet",
+        "data_as_of": "2026-12-17T09:00:00Z",
+        "method": "seasonal-baseline-v2",
+        "model_version": "seasonal-baseline-v2"
+      },
+      "capacity": {
+        "safe_utilization": [
+          {
+            "resource": "cpu",
+            "value": 0.7,
+            "knee_observed": true
+          }
+        ],
+        "demand_to_resource": [
+          {
+            "demand_signal": "rps",
+            "resource": "cpu",
+            "unit": "millicores_per_request_per_second",
+            "value": 0.842
+          }
+        ],
+        "confidence": {
+          "score": 1.0,
+          "reasons": []
+        },
+        "inputs": {
+          "policy_version": "2026-12-17.1",
+          "history_from": "2026-12-03T09:00:00Z",
+          "history_to": "2026-12-17T09:00:00Z"
+        }
+      },
+      "notes": [
+        "ILLUSTRATIVE numbers, consistent with plan.example.json, policy.example.json and scheduling-profile.example.json.",
+        "memory is informational in the PoC: the plan keeps memory unchanged.",
+        "capacity answers how much load one pod can carry; it changes slowly, so the forecaster may compute it once a day and repeat it in every forecast."
+      ]
+    }
+  policy.json: |
+    {
+      "schema_version": "1",
+      "policy_version": "2026-12-17.1",
+      "target": {
+        "cluster": "pg9-euc1-test",
+        "workload": "skipper-ingress"
+      },
+      "owning_team": "gwproxy",
+      "optimize": {
+        "resources": [
+          "cpu"
+        ],
+        "containers": [
+          "skipper-ingress"
+        ]
+      },
+      "demand": {
+        "signal": "rps",
+        "description": "Demand the capacity must serve: requests per second across the workload (a column of the metrics file). The forecaster forecasts this and the recommender sizes capacity against it."
+      },
+      "slo": {
+        "evaluation": {
+          "window": "5m",
+          "min_good_window_share": 0.99,
+          "min_windows_per_load_level": 30
+        },
+        "objectives": [
+          {
+            "signal": "latency_p99_ms",
+            "max": 50,
+            "description": "proxy-side p99 latency (placeholder value)"
+          },
+          {
+            "signal": "connection_drop_rate",
+            "max": 0.0005,
+            "description": "refused or reset connections, as a fraction (placeholder value; signal still to be chosen)"
+          }
+        ]
+      },
+      "notes": [
+        "Outcomes that must not get worse. In the PoC the recommender decides pod count and CPU per pod by itself, as long as these hold. Memory is not changed.",
+        "How the objectives are judged: the history is cut into evaluation windows of slo.evaluation.window. A window is good when EVERY objective is within its max. For a given load level (CPU utilization per pod), the objectives count as held when at least min_good_window_share of the windows at that level are good, and the level has at least min_windows_per_load_level windows. The safe load per pod is the highest level where all levels up to it held. A level with too few windows counts as not shown to be safe.",
+        "All values are PLACEHOLDERS: take the real ones from skipper's existing SLOs."
+      ]
+    }
+  profile.json: |
+    {
+      "schema_version": "1",
+      "profile_version": "2026-12-17.1",
+      "generated_by": "hand-written (later: the profile generator; low-confidence fields reviewed by the platform team)",
+      "target": {
+        "cluster": "pg9-euc1-test",
+        "namespace": "kube-system",
+        "workload": {
+          "kind": "Deployment",
+          "name": "skipper-ingress"
+        }
+      },
+      "for_containers": [
+        "skipper-ingress"
+      ],
+      "scaling_modes": {
+        "horizontal": "allowed",
+        "vertical": "allowed"
+      },
+      "horizontal_constraints": {
+        "min": 6,
+        "max": 40,
+        "increments": {
+          "min": 1,
+          "max": 6,
+          "preferred": 1
+        },
+        "decrements": {
+          "min": 1,
+          "max": 2,
+          "preferred": 1
+        },
+        "allowed_values": null
+      },
+      "vertical": {
+        "strategy": {
+          "in_place": "allowed",
+          "rotating": "allowed"
+        },
+        "constraints": {
+          "cpu": {
+            "min": "1000m",
+            "max": "7500m",
+            "step": "500m",
+            "allowed_values": null,
+            "preferred_values": [
+              "1500m",
+              "3500m",
+              "7500m"
+            ]
+          }
+        }
+      },
+      "notes": [
+        "ILLUSTRATIVE numbers, but consistent with plan.example.json, policy.example.json and forecast.example.json (a workable mockup). Real values come from the profile generator run in task T2.",
+        "CPU and memory use Kubernetes quantity strings (\"1500m\", \"1Gi\"); replica counts are plain integers. No bare numbers with an implied unit.",
+        "allowed_values and the min/max/step range are mutually exclusive: set one of them and leave the other null. With min/max/step the permitted values are min, min+step, ... up to max.",
+        "preferred_values must be a subset of what the range or allowed_values permit. The recommender uses a preferred value if one satisfies the SLO, otherwise any other permitted value.",
+        "increments.max and decrements.max are the largest replica change allowed in one plan. The plan's guard_rails repeat them as max_replica_step_up and max_replica_step_down."
+      ]
+    }
+# yamllint enable rule:line-length
+# {{ end }}

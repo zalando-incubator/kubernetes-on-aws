@@ -1,0 +1,16 @@
+# {{ if eq .Cluster.Alias "pg9-euc1-test" }}
+---
+# The recommender runs in its own namespace. The workload it plans for
+# (skipper-ingress) and the cluster agent live in kube-system; they do not
+# call the recommender, so the same-namespace NetworkPolicy does not get in
+# their way.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: scaleahead
+  labels:
+    application: scaleahead
+    component: recommender
+  annotations:
+    team: gwproxy
+# {{ end }}
