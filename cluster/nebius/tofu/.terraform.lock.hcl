@@ -7,6 +7,7 @@ provider "registry.terraform.io/nebius/nebius" {
   hashes = [
     "h1:AvyDuqHs2r8e3ZycKb/v0I1hw2xVL+/LKfVS/4UL9Jk=",
     "h1:HsImGJQz9shJCRIGATPIYkhnK5CXT8HL3jueEG1EAuk=",
+    "h1:NtrtV7y4raYcGPP3whclMljcMVFPZyalkW5GINtH/xY=",
     "zh:246b2be61655458a51c105d74e276c2b0a3e98020830eddff58592c2cda0ac7f",
     "zh:3cc5352ce61b47e8b949ebd4aeecbcf8776ecf7a751f768cd551f02abdc01f3a",
     "zh:3d1a631f3ab64d413eaeb6b9d8467316a174a6d3a3d4d3bfe062e9ccc5cb8770",
