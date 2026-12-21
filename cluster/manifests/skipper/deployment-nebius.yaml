@@ -3,16 +3,16 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   labels:
-    application: skipper
+    application: skipper-ingress
     component: ingress
-  name: skipper
+  name: skipper-ingress
   namespace: kube-system
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
   selector:
     matchLabels:
-      deployment: skipper
+      deployment: skipper-ingress
   strategy:
     rollingUpdate:
       maxSurge: 1
@@ -21,9 +21,9 @@ spec:
   template:
     metadata:
       labels:
-        application: skipper
+        application: skipper-ingress
         component: ingress
-        deployment: skipper
+        deployment: skipper-ingress
     spec:
       containers:
       - args:
@@ -40,14 +40,15 @@ spec:
         - -debug-listener=:9922
         - -expect-continue-timeout-backend=30s
         - -enable-swarm
+        - -config-file=/etc/skipper/skipper.yaml
         - -kubernetes-valkey-service-namespace=kube-system
-        - -kubernetes-valkey-service-name=skipper-valkey
+        - -kubernetes-valkey-service-name=skipper-ingress-valkey
         - -kubernetes-valkey-service-port=6379
 {{- if ne .Cluster.ConfigItems.skipper_nebius_letsencrypt_domains "" }}
         - -enable-letsencrypt
         - -letsencrypt-cache=remote
         - -letsencrypt-email={{ .Cluster.ConfigItems.skipper_nebius_letsencrypt_email }}
-        - -letsencrypt-user-agent=skipper-{{ .Cluster.LocalID }}
+        - -letsencrypt-user-agent=skipper-ingress-{{ .Cluster.LocalID }}
         - -letsencrypt-domains={{ .Cluster.ConfigItems.skipper_nebius_letsencrypt_domains }}
 {{- end }}
         - -keepalive-backend=30s
@@ -58,7 +59,7 @@ spec:
         - -close-idle-conns-period=20s
         - -idle-timeout-server=352s
         - -read-timeout-server=5m
-        - -disabled-filters=static,bearerinjector,setRequestHeaderFromSecret,basicAuth,setDynamicBackendHostFromHeader,setDynamicBackendSchemeFromHeader,setDynamicBackendUrlFromHeader,setDynamicBackendHost,setDynamicBackendScheme,setDynamicBackendUrl
+        - -disabled-filters={{ .Cluster.ConfigItems.skipper_disabled_filters }}
         - -suppress-route-update-logs=true
         - -expected-bytes-per-request=51200
         - -max-tcp-listener-concurrency=-1
@@ -87,9 +88,15 @@ spec:
             -> disableAccessLog()
             -> status(200)
             -> <shunt>;
+        env:
+        - name: SWARM_VALKEY_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: skipper-ingress-valkey-auth
+              key: password
         image: ghcr.io/zalando/skipper:v0.28.8
         imagePullPolicy: IfNotPresent
-        name: skipper
+        name: skipper-ingress
         ports:
         - containerPort: 9999
           name: ingress-port
@@ -117,7 +124,17 @@ spec:
           runAsUser: 1000
         terminationMessagePath: /dev/termination-log
         terminationMessagePolicy: FallbackToLogsOnError
-      serviceAccount: skipper
-      serviceAccountName: skipper
+        volumeMounts:
+        - name: skipper-valkey-auth
+          mountPath: /etc/skipper
+          readOnly: true
+      serviceAccountName: skipper-ingress
       terminationGracePeriodSeconds: 392
+      volumes:
+      - name: skipper-valkey-auth
+        secret:
+          secretName: skipper-ingress-valkey-auth
+          items:
+          - key: skipper.yaml
+            path: skipper.yaml
 {{- end }}

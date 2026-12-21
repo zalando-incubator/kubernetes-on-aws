@@ -3,9 +3,9 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   labels:
-    application: skipper
+    application: skipper-ingress
     component: valkey
-  name: skipper-valkey
+  name: skipper-ingress-valkey
   namespace: kube-system
 spec:
   podManagementPolicy: Parallel
@@ -13,37 +13,52 @@ spec:
   revisionHistoryLimit: 10
   selector:
     matchLabels:
-      statefulset: skipper-valkey
-  serviceName: skipper-valkey
+      statefulset: skipper-ingress-valkey
+  serviceName: skipper-ingress-valkey
   template:
     metadata:
       annotations:
         cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
       labels:
-        application: skipper
+        application: skipper-ingress
         component: valkey
-        statefulset: skipper-valkey
+        statefulset: skipper-ingress-valkey
     spec:
       containers:
-      - args:
-        - valkey-server
-        - --save
-        - ""
+      - command:
+        - sh
+        - -c
+        - |
+          set -eu
+          : "${VALKEY_USERNAME:?VALKEY_USERNAME must be set}" "${VALKEY_PASSWORD:?VALKEY_PASSWORD must be set}"
+          exec valkey-server --save "" --user default off --user "$VALKEY_USERNAME" on ">$VALKEY_PASSWORD" "~*" "&*" +@all
+        env:
+        - name: VALKEY_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: skipper-ingress-valkey-auth
+              key: username
+        - name: VALKEY_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: skipper-ingress-valkey-auth
+              key: password
         image: valkey/valkey:9-alpine
         imagePullPolicy: IfNotPresent
         lifecycle:
           preStop:
             sleep:
               seconds: 30
-        name: skipper-valkey
+        name: skipper-ingress-valkey
         ports:
         - containerPort: 6379
           protocol: TCP
         readinessProbe:
           exec:
             command:
-            - valkey-cli
-            - ping
+            - sh
+            - -c
+            - valkey-cli --user "$VALKEY_USERNAME" -a "$VALKEY_PASSWORD" --no-auth-warning ping
           failureThreshold: 3
           initialDelaySeconds: 10
           periodSeconds: 15
@@ -61,9 +76,9 @@ apiVersion: v1
 kind: Service
 metadata:
   labels:
-    application: skipper
+    application: skipper-ingress
     component: valkey
-  name: skipper-valkey
+  name: skipper-ingress-valkey
   namespace: kube-system
 spec:
   clusterIP: None
@@ -72,7 +87,31 @@ spec:
     protocol: TCP
     targetPort: 6379
   selector:
-    application: skipper
+    application: skipper-ingress
     component: valkey
   type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: skipper-ingress-valkey-allow-skipper
+  namespace: kube-system
+  labels:
+    application: skipper-ingress
+    component: valkey
+spec:
+  podSelector:
+    matchLabels:
+      statefulset: skipper-ingress-valkey
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              deployment: skipper-ingress
+              component: ingress
+      ports:
+        - protocol: TCP
+          port: 6379
 {{- end }}
