@@ -3,11 +3,17 @@ kind: ServiceAccount
 metadata:
   name: kubernetes-event-logger
   namespace: kube-system
+  labels:
+    application: kubernetes
+    component: event-logger
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: kubernetes-event-logger
+  labels:
+    application: kubernetes
+    component: event-logger
 rules:
 - apiGroups: [""]
   resources: ["events"]
@@ -24,6 +30,9 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   name: kubernetes-event-logger
+  labels:
+    application: kubernetes
+    component: event-logger
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
