@@ -12,7 +12,7 @@ data:
       bind_port = "8081"
       trust_domain = "pg9-euc1-test.test.k8s.zalando.com"
       # trust_domain = "{{ .Cluster.Alias }}.{{ .Cluster.Environment }}.k8s.zalando.com"
-      data_dir = "/run/spire/server/data"
+      data_dir = "/data"
       log_level = "DEBUG"
       federation {
         bundle_endpoint {
@@ -26,7 +26,7 @@ data:
       DataStore "sql" {
         plugin_data {
           database_type = "sqlite3"
-          connection_string = "/run/spire/server/data/datastore.sqlite3"
+          connection_string = "/data/datastore.sqlite3"
           # database_type = "postgres"
           # connection_string = "host=spire-db.example.internal port=5432 user=spire password=your-db-password dbname=spire sslmode=verify-full sslrootcert=/run/spire/certs/rds-ca.pem"
         }
@@ -45,7 +45,7 @@ data:
 
       KeyManager "disk" {
         plugin_data {
-          keys_path = "/run/spire/server/data/keys.json"
+          keys_path = "/data/keys.json"
         }
       }
 

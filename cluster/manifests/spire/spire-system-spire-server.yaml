@@ -1,17 +1,16 @@
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   annotations:
     downscaler/exclude: "true"
-  name: spire-server
-  namespace: spire
   labels:
     application: spire-server
     component: server
+  name: spire-server
+  namespace: spire
 spec:
   replicas: 1
-  #replicas: 3 # requires postgres instead of sqlite
   selector:
     matchLabels:
       application: spire-server
@@ -20,32 +19,12 @@ spec:
     metadata:
       namespace: spire
       labels:
+        statefulset: spire-server
         application: spire-server
         component: server
+      # annotations:
+      #   config/hash: {{"configmap.yaml" | manifestHash}}
     spec:
-      topologySpreadConstraints:
-        - maxSkew: 1
-          minDomains: 3
-          topologyKey: topology.kubernetes.io/zone
-          whenUnsatisfiable: DoNotSchedule
-          labelSelector:
-            matchLabels:
-              application: spire-server
-              component: server
-      affinity:
-       podAntiAffinity:
-         requiredDuringSchedulingIgnoredDuringExecution:
-         - labelSelector:
-             matchExpressions:
-             - key: application
-               operator: In
-               values:
-               - spire-server
-             - key: component
-               operator: In
-               values:
-               - server
-           topologyKey: kubernetes.io/hostname
       priorityClassName: cluster-critical-nonpreempting
       # priorityClassName: "{{ .Cluster.ConfigItems.system_priority_class }}"
       serviceAccountName: spire-server
@@ -103,6 +82,8 @@ spec:
               memory: 256Mi
               cpu: 100m
           volumeMounts:
+            - name: spire-server-storage-volume
+              mountPath: /data
             - name: spire-server-socket
               mountPath: /spire-server
               readOnly: true
@@ -117,6 +98,16 @@ spec:
         - name: spire-controller-manager-config
           configMap:
             name: spire-controller-manager-config
+  volumeClaimTemplates:
+  - metadata:
+      name: spire-server-storage-volume
+    spec:
+      storageClassName: standard
+      accessModes:
+      - "ReadWriteOnce"
+      resources:
+        requests:
+          storage: "1Gi"
 
 ---
 
