@@ -85,7 +85,9 @@ data:
     clusterName: {{ .Cluster.Alias }}
     logLevel: info
     trustDomain: {{ .Cluster.Alias }}.{{ .Cluster.Environment }}.k8s.zalando.com
-    parentIDTemplate: "\"spiffe://\{\{ .TrustDomain \}\}/spire/agent/k8s_psat/\{\{ .ClusterName \}\}/\{\{ .NodeMeta.UID \}\}\""
+    {{- $open := "{{" -}}
+    {{- $close := "}}" -}}
+    parentIDTemplate: "spiffe://{{ $open }} .TrustDomain {{ $close }}/spire/agent/k8s_psat/{{ $open }} .ClusterName {{ $close }}/{{ $open }} .NodeMeta.UID {{ $close }}"
     # parentIDTemplate: "spiffe://{{ .TrustDomain }}/spire/agent/k8s_psat/{{ .ClusterName }}/{{ .NodeMeta.UID }}"
     ignoreNamespaces:
       - kube-public
