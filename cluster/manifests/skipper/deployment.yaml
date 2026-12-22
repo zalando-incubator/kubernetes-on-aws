@@ -56,6 +56,7 @@
 {{ end }}
 
 {{ define "skipper-ingress" }}
+{{ $named_targets := and (eq .Cluster.Provider "zalando-eks") (eq .Cluster.ConfigItems.kube_aws_ingress_controller_enable_cni_mode "true") }}
 {{ $version := index (split (index (split .image ":") 1) "-") 0 }}
 ---
 apiVersion: apps/v1
@@ -114,6 +115,7 @@ spec:
               application: skipper-ingress
 {{- end }}
       affinity:
+{{ if not $named_targets }}
        podAntiAffinity:
          requiredDuringSchedulingIgnoredDuringExecution:
          - labelSelector:
@@ -127,6 +129,7 @@ spec:
                values:
                - ingress
            topologyKey: kubernetes.io/hostname
+{{ end }}
        nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
           - weight: 100
@@ -135,7 +138,9 @@ spec:
               - key: node.kubernetes.io/instance-type
                 operator: In
                 values:
+{{ if not $named_targets }}
                 - c7g.large
+{{ end }}
                 - c7g.xlarge
                 - c7g.2xlarge
                 - c7g.4xlarge
@@ -156,8 +161,10 @@ spec:
       priorityClassName: "{{ .Cluster.ConfigItems.system_priority_class }}"
       serviceAccountName: skipper-ingress
       terminationGracePeriodSeconds: {{ .Cluster.ConfigItems.skipper_termination_grace_period }}
+{{- if not $named_targets }}
       dnsPolicy: ClusterFirstWithHostNet
       hostNetwork: true
+{{- end }}
       containers:
       - name: skipper-ingress
         image: "{{ .image }}"
@@ -165,12 +172,16 @@ spec:
         ports:
         - name: ingress-port
           containerPort: 9999
+{{- if not $named_targets }}
           hostPort: 9999
+{{- end }}
           protocol: TCP
 {{ if or (eq .Cluster.ConfigItems.nlb_switch "pre") (eq .Cluster.ConfigItems.nlb_switch "exec") }}
         - name: http-redirect
           containerPort: 9998
+{{- if not $named_targets }}
           hostPort: 9998
+{{- end }}
           protocol: TCP
 {{ end }}
         env:
@@ -463,11 +474,19 @@ spec:
           timeoutSeconds: 5
 {{ if eq .Cluster.ConfigItems.skipper_local_tokeninfo "production" }}
         livenessProbe:
+{{ if $named_targets }}
+          exec:
+            command:
+            - /bin/sh
+            - -ce
+            - "curl --max-time 1 -fs -o /dev/null http://127.0.0.1:9021/health"
+{{ else }}
           httpGet:
             path: /health
             port: 9021
             host: 127.0.0.1
             scheme: HTTP
+{{ end }}
           initialDelaySeconds: {{ .Cluster.ConfigItems.skipper_liveness_init_delay_seconds }}
           periodSeconds: 10
           timeoutSeconds: 5
