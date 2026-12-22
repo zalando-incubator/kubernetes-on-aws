@@ -12,7 +12,6 @@ data:
   agent.conf: |
     agent {
       data_dir = "/run/spire"
-      #log_level = "DEBUG"
       log_level = "INFO"
       # https://spiffe.io/docs/latest/deploying/spire_agent/#rebootstrapping
       rebootstrap_mode = "auto"
@@ -21,15 +20,13 @@ data:
       server_port = "8081"
       socket_path = "/run/spire/sockets/agent.sock"
       trust_bundle_path = "/run/spire/bundle/bundle.crt"
-      trust_domain = "pg9-euc1-test.test.k8s.zalando.com"
-      # trust_domain = "{{ .Cluster.Alias }}.{{ .Cluster.Environment }}.k8s.zalando.com"
+      trust_domain = "{{ .Cluster.Alias }}.{{ .Cluster.Environment }}.k8s.zalando.com"
     }
 
     plugins {
       NodeAttestor "k8s_psat" {
         plugin_data {
-          cluster = "pg9-euc1-test"
-          # cluster = "{{ .Cluster.Alias }}"
+          cluster = "{{ .Cluster.Alias }}"
         }
       }
 
@@ -108,7 +105,7 @@ spec:
               mountPath: /run/spire/sockets
         # This is the container which runs the SPIFFE CSI driver.
         - name: spiffe-csi-driver
-          image: ghcr.io/spiffe/spiffe-csi-driver:0.2.13
+          image: ghcr.io/spiffe/spiffe-csi-driver:0.4.0
           imagePullPolicy: IfNotPresent
           args: [
             "-workload-api-socket-dir", "/spire-agent-socket",
@@ -141,7 +138,7 @@ spec:
         # of all the little details required to register a CSI driver with
         # the kubelet.
         - name: node-driver-registrar
-          image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.18.0
+          image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.18.1
           imagePullPolicy: IfNotPresent
           args: [
             "-csi-address", "/spiffe-csi/csi.sock",

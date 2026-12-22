@@ -10,10 +10,10 @@ data:
     server {
       bind_address = "0.0.0.0"
       bind_port = "8081"
-      trust_domain = "pg9-euc1-test.test.k8s.zalando.com"
-      # trust_domain = "{{ .Cluster.Alias }}.{{ .Cluster.Environment }}.k8s.zalando.com"
+      trust_domain = "{{ .Cluster.Alias }}.{{ .Cluster.Environment }}.k8s.zalando.com"
       data_dir = "/data"
-      log_level = "DEBUG"
+      log_level = "INFO"
+      #log_level = "DEBUG"
       federation {
         bundle_endpoint {
           address = "0.0.0.0"
@@ -35,8 +35,7 @@ data:
       NodeAttestor "k8s_psat" {
         plugin_data {
           clusters = {
-            # {{ .Cluster.Alias }} = {
-            pg9-euc1-test = {
+            {{ .Cluster.Alias }} = {
               service_account_allow_list = ["spire:spire-agent"]
             }
           }
@@ -83,14 +82,12 @@ data:
       leaderElect: true
       resourceName: 98c9c988.spiffe.io
       resourceNamespace: spire
-    clusterName: pg9-euc1-test
-    # clusterName: {{ .Cluster.Alias }}
+    clusterName: {{ .Cluster.Alias }}
     logLevel: info
-    trustDomain: pg9-euc1-test.test.k8s.zalando.com
-    # trustDomain: {{ .Cluster.Alias }}.{{ .Cluster.Environment }}.k8s.zalando.com
-    parentIDTemplate: "spiffe://{{ .TrustDomain }}/spire/agent/k8s_psat/{{ .ClusterName }}/{{ .NodeMeta.UID }}"
+    trustDomain: {{ .Cluster.Alias }}.{{ .Cluster.Environment }}.k8s.zalando.com
+    parentIDTemplate: {{ "spiffe://{{ .TrustDomain }}/spire/agent/k8s_psat/{{ .ClusterName }}/{{ .NodeMeta.UID }}" }}
+    # parentIDTemplate: "spiffe://{{ .TrustDomain }}/spire/agent/k8s_psat/{{ .ClusterName }}/{{ .NodeMeta.UID }}"
     ignoreNamespaces:
       - kube-public
       - local-path-storage
-      # - kube-system
-      # - spire
+      - spire

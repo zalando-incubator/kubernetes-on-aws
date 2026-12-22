@@ -22,11 +22,10 @@ spec:
         statefulset: spire-server
         application: spire-server
         component: server
-      # annotations:
-      #   config/hash: {{ "40-spire-server-config.yaml" | manifestHash}}
+      annotations:
+        config/hash: {{ "40-spire-server-config.yaml" | manifestHash}}
     spec:
-      priorityClassName: cluster-critical-nonpreempting
-      # priorityClassName: "{{ .Cluster.ConfigItems.system_priority_class }}"
+      priorityClassName: "{{ .Cluster.ConfigItems.system_priority_class }}"
       serviceAccountName: spire-server
       shareProcessNamespace: true
       securityContext:
