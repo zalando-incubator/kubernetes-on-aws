@@ -1,6 +1,7 @@
 {{- $o := "{{" -}}
 {{- $c := "}}" -}}
 {{- $q := `"` -}}
+{{ if eq .Cluster.ConfigItems.spiffe_enabled "true" }}
 apiVersion: spire.spiffe.io/v1alpha1
 kind: ClusterSPIFFEID
 metadata:
@@ -22,3 +23,4 @@ spec:
   namespaceSelector:
     matchLabels:
       spire-enabled: "true"
+{{ end }}
