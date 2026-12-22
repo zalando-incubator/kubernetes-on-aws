@@ -23,31 +23,26 @@ spec:
         application: spire-server
         component: server
       # annotations:
-      #   config/hash: {{"configmap.yaml" | manifestHash}}
+      #   config/hash: {{ "40-spire-server-config.yaml" | manifestHash}}
     spec:
       priorityClassName: cluster-critical-nonpreempting
       # priorityClassName: "{{ .Cluster.ConfigItems.system_priority_class }}"
       serviceAccountName: spire-server
       shareProcessNamespace: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: spire-server
-          image: ghcr.io/spiffe/spire-server:1.15.3
+          image: ghcr.io/spiffe/spire-server:1.17.0
           args:
             - -config
             - /run/spire/server/config/server.conf
           ports:
             - containerPort: 8081
-          env:
-            - name: DB_USER
-              valueFrom:
-                secretKeyRef:
-                  name: spire.spire-pg-cluster.credentials.postgresql.acid.zalan.do
-                  key: username
-            - name: DB_PASS
-              valueFrom:
-                secretKeyRef:
-                  name: spire.spire-pg-cluster.credentials.postgresql.acid.zalan.do
-                  key: password
           resources:
             limits:
               memory: 100Mi
@@ -56,13 +51,15 @@ spec:
               memory: 100Mi
               cpu: 100m
           volumeMounts:
+            - name: spire-server-storage-volume
+              mountPath: /data
             - name: spire-config
               mountPath: /run/spire/server/config
               readOnly: true
             - name: spire-server-socket
               mountPath: /tmp/spire-server/private
         - name: spire-controller-manager
-          image: ghcr.io/spiffe/spire-controller-manager:0.7.0
+          image: ghcr.io/spiffe/spire-controller-manager:0.7.1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 9443
@@ -82,8 +79,6 @@ spec:
               memory: 256Mi
               cpu: 100m
           volumeMounts:
-            - name: spire-server-storage-volume
-              mountPath: /data
             - name: spire-server-socket
               mountPath: /spire-server
               readOnly: true

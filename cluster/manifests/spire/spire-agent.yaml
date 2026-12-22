@@ -12,7 +12,8 @@ data:
   agent.conf: |
     agent {
       data_dir = "/run/spire"
-      log_level = "DEBUG"
+      #log_level = "DEBUG"
+      log_level = "INFO"
       # https://spiffe.io/docs/latest/deploying/spire_agent/#rebootstrapping
       rebootstrap_mode = "auto"
       rebootstrap_delay = "1m"
@@ -86,7 +87,7 @@ spec:
       serviceAccountName: spire-agent
       containers:
         - name: spire-agent
-          image: ghcr.io/spiffe/spire-agent:1.15.3
+          image: ghcr.io/spiffe/spire-agent:1.17.0
           imagePullPolicy: IfNotPresent
           args: ["-config", "/run/spire/config/agent.conf"]
           env:
