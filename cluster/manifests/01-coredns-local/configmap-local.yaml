@@ -178,7 +178,8 @@ data:
         log svc.svc.cluster.local.
 {{ end }}
 {{ if eq .Cluster.ConfigItems.coredns_log_failed_cluster_local_lookups "true"}}
-        log cluster.local "Failed cluster.local lookup, {proto} Request: {name} {type} {>id}" {
+        metadata
+        log cluster.local "Failed cluster.local lookup for {name} {type} -> {rcode} {/log/class} {/log/type}" {
           class error denial
         }
 {{ end }}
