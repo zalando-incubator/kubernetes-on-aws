@@ -1,0 +1,22 @@
+# {{ if eq .Cluster.Alias "pg9-euc1-test" }}
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: skipper-ingress
+  namespace: kube-system
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: skipper-ingress
+  recommenders:
+    - name: scaleahead
+  updatePolicy:
+    updateMode: "InPlaceOrRecreate"
+  resourcePolicy:
+    containerPolicies:
+      - containerName: skipper-ingress
+        controlledResources: [cpu, memory]
+        controlledValues: RequestsAndLimits
+# {{ end }}
