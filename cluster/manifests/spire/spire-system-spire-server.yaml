@@ -1,0 +1,161 @@
+{{ if eq .Cluster.ConfigItems.spiffe_enabled "true" }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  annotations:
+    downscaler/exclude: "true"
+  labels:
+    application: spire-server
+    component: server
+  name: spire-server
+  namespace: spire
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      application: spire-server
+      component: server
+  template:
+    metadata:
+      namespace: spire
+      labels:
+        statefulset: spire-server
+        application: spire-server
+        component: server
+      annotations:
+        config/hash: {{ "40-spire-server-config.yaml" | manifestHash}}
+    spec:
+      priorityClassName: "{{ .Cluster.ConfigItems.system_priority_class }}"
+      serviceAccountName: spire-server
+      shareProcessNamespace: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: spire-server
+          image: ghcr.io/spiffe/spire-server:1.17.0
+          args:
+            - -config
+            - /run/spire/server/config/server.conf
+          ports:
+            - containerPort: 8081
+          resources:
+            limits:
+              memory: 100Mi
+              cpu: 100m
+            requests:
+              memory: 100Mi
+              cpu: 100m
+          volumeMounts:
+            - name: spire-server-storage-volume
+              mountPath: /data
+            - name: spire-config
+              mountPath: /run/spire/server/config
+              readOnly: true
+            - name: spire-server-socket
+              mountPath: /tmp/spire-server/private
+        - name: spire-controller-manager
+          image: ghcr.io/spiffe/spire-controller-manager:0.7.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9443
+            - containerPort: 8083
+              name: healthz
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: healthz
+          args:
+          - "--config=/spire-controller-manager-config/server.conf"
+          resources:
+            limits:
+              memory: 256Mi
+              cpu: 100m
+            requests:
+              memory: 256Mi
+              cpu: 100m
+          volumeMounts:
+            - name: spire-server-socket
+              mountPath: /spire-server
+              readOnly: true
+            - name: spire-controller-manager-config
+              mountPath: /spire-controller-manager-config
+      volumes:
+        - name: spire-config
+          configMap:
+            name: spire-server
+        - name: spire-server-socket
+          emptyDir: {}
+        - name: spire-controller-manager-config
+          configMap:
+            name: spire-controller-manager-config
+  volumeClaimTemplates:
+  - metadata:
+      name: spire-server-storage-volume
+    spec:
+      storageClassName: standard
+      accessModes:
+      - "ReadWriteOnce"
+      resources:
+        requests:
+          storage: "1Gi"
+
+---
+
+# Service definition for SPIRE server defining the gRPC port.
+apiVersion: v1
+kind: Service
+metadata:
+  name: spire-server
+  namespace: spire
+spec:
+  type: NodePort
+  ports:
+    - name: api
+      port: 8081
+      targetPort: 8081
+      protocol: TCP
+  selector:
+    application: spire-server
+    component: server
+
+---
+
+# Service definition for SPIRE server bundle endpoint
+apiVersion: v1
+kind: Service
+metadata:
+  name: spire-server-bundle-endpoint
+  namespace: spire
+spec:
+  type: NodePort
+  ports:
+    - name: api
+      port: 8443
+      protocol: TCP
+  selector:
+    application: spire-server
+    component: server
+
+
+---
+#
+# Service definition for SPIRE controller manager webhook
+apiVersion: v1
+kind: Service
+metadata:
+  name: spire-controller-manager-webhook-service
+  namespace: spire
+spec:
+  ports:
+    - port: 443
+      protocol: TCP
+      targetPort: 9443
+  selector:
+    application: spire-server
+    component: server
+{{ end }}

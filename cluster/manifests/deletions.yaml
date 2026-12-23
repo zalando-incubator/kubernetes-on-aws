@@ -19,6 +19,76 @@ pre_apply:
 post_apply:
 - name: gvisor
   kind: RuntimeClass
+{{- if ne .Cluster.ConfigItems.spiffe_test_enabled "true" }}
+- kind: Deployment
+  namespace: spire-test
+  name: spiffe-helper
+- kind: ConfigMap
+  namespace: spiffe-test
+  name: spire-helper
+- kind: ServiceAccount
+  namespace: spire-test
+  name: spiffe-helper
+- kind: Namespace
+  name: spire-test
+{{- end }}
+{{- if ne .Cluster.ConfigItems.spiffe_enabled "true" }}
+- kind: StatefulSet
+  namespace: spire
+  name: spire-server
+- kind: DaemonSet
+  namespace: spire
+  name: spire-agent
+- kind: ConfigMap
+  namespace: spire
+  name: spire-agent
+- kind: ValidatingWebhookConfiguration
+  name: spire-controller-manager-webhook
+- kind: ClusterSPIFFEID
+  namespace: spire
+  name: dynamic-registration-applications
+- kind: ConfigMap
+  namespace: spire
+  name: spire-server
+- kind: ConfigMap
+  namespace: spire
+  name: spire-controller-manager-config
+- kind: ConfigMap
+  namespace: spire
+  name: spire-bundle
+- kind: ServiceAccount
+  namespace: spire
+  name: spire-server
+- kind: ClusterRole
+  name: spire-server-cluster-role
+- kind: ClusterRoleBinding
+  name: spire-server-cluster-role-binding
+- kind: Role
+  namespace: spire
+  name: spire-server-role
+- kind: RoleBinding
+  namespace: spire
+  name: spire-server-role-binding
+- kind: ServiceAccount
+  namespace: spire
+  name: spire-agent
+- kind: ClusterRole
+  name: spire-agent-cluster-role
+- kind: ClusterRoleBinding
+  name: spire-agent-cluster-role-binding
+- kind: CustomResourceDefinition
+  name: controllermanagerconfigs.spire.spiffe.io
+- kind: CustomResourceDefinition
+  name: clusterstaticentries.spire.spiffe.io
+- kind: clusterspiffeids.spire.spiffe.io
+  name: dynamic-registration-applications
+- kind: CustomResourceDefinition
+  name: clusterspiffeids.spire.spiffe.io
+- kind: CustomResourceDefinition
+  name: clusterfederatedtrustdomains.spire.spiffe.io
+- kind: Namespace
+  name: spire
+{{- end }}
 {{- if eq .Cluster.Provider "zalando-eks"}}
 - name: coredns
   kind: Deployment

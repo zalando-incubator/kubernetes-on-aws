@@ -1,0 +1,93 @@
+{{ if eq .Cluster.ConfigItems.spiffe_enabled "true" }}
+---
+# ConfigMap containing the SPIRE server configuration.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spire-server
+  namespace: spire
+data:
+  server.conf: |
+    server {
+      bind_address = "0.0.0.0"
+      bind_port = "8081"
+      trust_domain = "{{ .Cluster.Alias }}.{{ .Cluster.Environment }}.k8s.zalando.com"
+      data_dir = "/data"
+      log_level = "INFO"
+      #log_level = "DEBUG"
+      federation {
+      bundle_endpoint {
+          address = "0.0.0.0"
+          port = 8443
+        }
+      }
+    }
+
+    plugins {
+      DataStore "sql" {
+        plugin_data {
+          database_type = "sqlite3"
+          connection_string = "/data/datastore.sqlite3"
+          # database_type = "postgres"
+          # connection_string = "host=spire-db.example.internal port=5432 user=spire password=your-db-password dbname=spire sslmode=verify-full sslrootcert=/run/spire/certs/rds-ca.pem"
+        }
+      }
+
+      NodeAttestor "k8s_psat" {
+        plugin_data {
+          clusters = {
+            {{ .Cluster.Alias }} = {
+              service_account_allow_list = ["spire:spire-agent"]
+            }
+          }
+        }
+      }
+
+      KeyManager "disk" {
+        plugin_data {
+          keys_path = "/data/keys.json"
+        }
+      }
+
+      Notifier "k8sbundle" {
+        plugin_data {
+          namespace = "spire"
+        }
+      }
+    }
+
+    health_checks {
+      listener_enabled = true
+      bind_address = "0.0.0.0"
+      bind_port = "8080"
+      live_path = "/live"
+      ready_path = "/ready"
+    }
+
+---
+# ConfigMap containing the SPIRE controller-manager configuration.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spire-controller-manager-config
+  namespace: spire
+data:
+  server.conf: |
+    apiVersion: spire.spiffe.io/v1alpha1
+    kind: ControllerManagerConfig
+    metrics:
+      bindAddress: 127.0.0.1:8082
+    health:
+      healthProbeBindAddress: 0.0.0.0:8083
+    leaderElection:
+      leaderElect: true
+      resourceName: 98c9c988.spiffe.io
+      resourceNamespace: spire
+    clusterName: {{ .Cluster.Alias }}
+    logLevel: info
+    trustDomain: {{ .Cluster.Alias }}.{{ .Cluster.Environment }}.k8s.zalando.com
+    parentIDTemplate: "spiffe://{{ "{{" }} .TrustDomain {{ "}}" }}/spire/agent/k8s_psat/{{ "{{" }} .ClusterName {{ "}}" }}/{{ "{{" }} .NodeMeta.UID {{ "}}" }}"
+    ignoreNamespaces:
+      - kube-public
+      - local-path-storage
+{{ end }}
