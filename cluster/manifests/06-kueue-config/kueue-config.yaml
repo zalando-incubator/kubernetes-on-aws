@@ -1,0 +1,158 @@
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: ffai
+spec:
+  cohortName: gpu
+  namespaceSelector:
+    matchExpressions:
+      - key: kubernetes.io/metadata.name
+        operator: In
+        values: 
+          - ffai
+  preemption: 
+    reclaimWithinCohort: Any
+    withinClusterQueue: LowerPriority
+  resourceGroups:
+    - coveredResources: [nvidia.com/gpu]
+      flavors:
+        - name: nebius-gpu
+          resources:
+            - name: nvidia.com/gpu
+              nominalQuota: 68
+              lendingLimit: 0
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: sf
+spec:
+  cohortName: gpu
+  namespaceSelector:
+    matchExpressions:
+      - key: kubernetes.io/metadata.name
+        operator: In
+        values: 
+          - sf
+  preemption: 
+    reclaimWithinCohort: Any
+    withinClusterQueue: LowerPriority
+  resourceGroups:
+    - coveredResources: [nvidia.com/gpu]
+      flavors:
+        - name: nebius-gpu
+          resources:
+            - name: nvidia.com/gpu
+              nominalQuota: 12
+              lendingLimit: 0
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: shared
+spec:
+  cohortName: gpu
+  namespaceSelector:
+    matchExpressions:
+      - key: kubernetes.io/metadata.name
+        operator: In
+        values: 
+          - shared
+  preemption: 
+    reclaimWithinCohort: Any
+    withinClusterQueue: LowerPriority
+  resourceGroups:
+    - coveredResources: [nvidia.com/gpu]
+      flavors:
+        - name: nebius-gpu
+          resources:
+            - name: nvidia.com/gpu
+              nominalQuota: 8
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: queue
+  namespace: ffai
+spec:
+  clusterQueue: ffai
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: queue
+  namespace: sf
+spec:
+  clusterQueue: sf
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: queue
+  namespace: shared
+spec:
+  clusterQueue: shared
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: nebius-gpu
+spec:
+  nodeLabels: 
+    {}
+  tolerations: 
+    - effect: NoSchedule
+      key: nvidia.com/gpu
+      operator: Exists
+  topologyName: ib-topology
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: Topology
+metadata:
+  name: ib-topology
+spec:
+  levels:
+    - nodeLabel: "topology.nebius.ai/ib-fabric"
+    - nodeLabel: "kubernetes.io/hostname"
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: WorkloadPriorityClass
+metadata:
+  name: critical
+value: 900
+description: "Tier critical"
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: WorkloadPriorityClass
+metadata:
+  name: flexible
+value: 100
+description: "Tier flexible"
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: WorkloadPriorityClass
+metadata:
+  name: production
+value: 700
+description: "Tier production"
+
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: WorkloadPriorityClass
+metadata:
+  name: standard
+value: 500
+description: "Tier standard"
+{{- end }}
