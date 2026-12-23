@@ -35,6 +35,12 @@ data:
       # log to stderr
       use-syslog: no
       log-servfail: yes
+{{- if eq .Cluster.ConfigItems.coredns_log_failed_cluster_local_lookups "true" }}
+      log-queries: yes
+      log-replies: yes
+      log-tag-queryreply: yes
+      verbosity: 2
+{{- end }}
       # allow query localhost (coredns at 127.0.0.1:9254)
       do-not-query-localhost: no
       so-sndbuf: 0
