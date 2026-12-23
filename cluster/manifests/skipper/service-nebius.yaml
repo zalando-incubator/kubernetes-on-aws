@@ -1,0 +1,41 @@
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    application: skipper-ingress
+    component: ingress
+  name: skipper-ingress
+  namespace: kube-system
+spec:
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: https
+    port: 443
+    protocol: TCP
+    targetPort: 9999
+  selector:
+    application: skipper-ingress
+    component: ingress
+  type: LoadBalancer
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    application: skipper-ingress
+    component: ingress
+  name: skipper-internal
+  namespace: kube-system
+spec:
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: 9901
+  selector:
+    application: skipper-ingress
+    component: ingress
+  type: ClusterIP
+{{- end }}
