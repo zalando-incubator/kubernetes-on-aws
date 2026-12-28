@@ -1,0 +1,82 @@
+{{ if eq .Cluster.ConfigItems.spiffe_test_enabled "true" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spiffe-helper
+  namespace: spire-test
+  annotations:
+    downscaler/exclude: "true"
+  labels:
+    application: spiffe-helper
+    component: api
+spec:
+  selector:
+    matchLabels:
+      application: spiffe-helper
+      component: api
+  template:
+    metadata:
+      labels:
+        application: spiffe-helper
+        component: api
+    spec:
+      serviceAccountName: spiffe-helper
+      containers:
+      - name: skipper
+        image: ghcr.io/zalando/skipper:v0.27.15
+        imagePullPolicy: IfNotPresent
+        args:
+          - skipper
+          - "-address=:8443"
+        securityContext:
+          seLinuxOptions:
+            type: "spc_t"
+        resources:
+          requests:
+            cpu: 50m
+            memory: 100Mi
+          limits:
+            cpu: 50m
+            memory: 100Mi
+        volumeMounts:
+        - name: shared-data
+          mountPath: /data
+        - name: spire-agent-socket
+          mountPath: /tmp/spire-agent/public/
+          readOnly: true
+        - name: helper-config
+          mountPath: /config
+      - name: spiffe-helper
+        image: ghcr.io/spiffe/spiffe-helper:0.12.1
+        args:
+        - "-config"
+        - "/config/helper.conf"
+        securityContext:
+          seLinuxOptions:
+            type: "spc_t"
+        volumeMounts:
+        - name: shared-data
+          mountPath: /data
+        - name: spire-agent-socket
+          mountPath: /tmp/spire-agent/public/
+          readOnly: true
+        - name: helper-config
+          mountPath: /config
+        resources:
+          requests:
+            cpu: 50m
+            memory: 100Mi
+          limits:
+            cpu: 50m
+            memory: 100Mi
+      volumes:
+      - name: spire-agent-socket
+        csi:
+          driver: "csi.spiffe.io"
+          readOnly: true
+      - name: helper-config
+        configMap:
+          name: spiffe-helper
+      - name: shared-data
+        emptyDir: {}
+{{ end }}

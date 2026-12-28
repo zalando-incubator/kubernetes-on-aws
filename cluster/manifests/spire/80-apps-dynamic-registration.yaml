@@ -1,0 +1,25 @@
+{{- $o := "{{" -}}
+{{- $c := "}}" -}}
+{{- $q := `"` -}}
+{{ if eq .Cluster.ConfigItems.spiffe_enabled "true" }}
+apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterSPIFFEID
+metadata:
+  name: dynamic-registration-applications
+spec:
+  spiffeIDTemplate: spiffe://{{ .Cluster.Alias }}.{{ .Cluster.Environment }}.k8s.zalando.com/app/{{ $o }} index .PodMeta.Labels {{ $q }}application{{ $q }} {{ $c }}/cmp/{{ $o }} index .PodMeta.Labels {{ $q }}component{{ $q }} {{ $c }}
+  podSelector:
+    matchExpressions:
+      - key: application
+        operator: Exists
+      - key: component
+        operator: Exists
+    # optional: restrict my test application
+    # matchLabels:
+    #   application: spiffe-helper
+    #   component: api
+  # namespace restriction by label
+  namespaceSelector:
+    matchLabels:
+      spire-enabled: "true"
+{{ end }}
