@@ -35,6 +35,12 @@ data:
       # log to stderr
       use-syslog: no
       log-servfail: yes
+{{- if eq .Cluster.ConfigItems.coredns_log_failed_cluster_local_lookups "true" }}
+      log-queries: yes
+      log-replies: yes
+      log-tag-queryreply: yes
+      verbosity: 2
+{{- end }}
       # allow query localhost (coredns at 127.0.0.1:9254)
       do-not-query-localhost: no
       so-sndbuf: 0
@@ -176,6 +182,12 @@ data:
         cache 30
 {{ if eq .Cluster.ConfigItems.coredns_log_svc_names "true"}}
         log svc.svc.cluster.local.
+{{ end }}
+{{ if eq .Cluster.ConfigItems.coredns_log_failed_cluster_local_lookups "true"}}
+        metadata
+        log cluster.local "Failed cluster.local lookup for {name} {type} -> {rcode} {/log/class} {/log/type}" {
+          class error denial
+        }
 {{ end }}
         prometheus :9153
         ready :9155
