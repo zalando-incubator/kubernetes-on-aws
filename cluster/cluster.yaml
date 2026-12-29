@@ -83,14 +83,18 @@ Resources:
           ToPort: {{ $element.ToPort }}
 {{- end }}
 {{- end }}
-        - CidrIp: "0.0.0.0/0"
+        - CidrIp: "{{.Values.vpc_ipv4_cidr}}"
           FromPort: 9998
           IpProtocol: tcp
           ToPort: 9999
-        - CidrIpv6: "::/0"
+{{- if eq .Cluster.ConfigItems.eks_ip_family "ipv6" }}
+  {{- range $cidr := .Values.vpc_ipv6_cidrs }}
+        - CidrIpv6: "{{$cidr}}"
           FromPort: 9998
           IpProtocol: tcp
           ToPort: 9999
+  {{- end }}
+{{- end }}
 {{- if eq .Cluster.ConfigItems.skipper_ingress_redis_swim_enabled "true" }}
         - CidrIp: "{{.Values.vpc_ipv4_cidr}}"
           FromPort: 9990
@@ -1220,7 +1224,7 @@ Resources:
           ToPort: {{ $element.ToPort }}
 {{- end }}
 {{- end }}
-        - CidrIp: "0.0.0.0/0"
+        - CidrIp: "{{.Values.vpc_ipv4_cidr}}"
           FromPort: 9998
           IpProtocol: tcp
           ToPort: 9999
