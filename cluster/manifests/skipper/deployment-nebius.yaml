@@ -53,6 +53,9 @@ spec:
         - -letsencrypt-email={{ .Cluster.ConfigItems.skipper_nebius_letsencrypt_email }}
         - -letsencrypt-user-agent=skipper-ingress-{{ .Cluster.LocalID }}
         - -letsencrypt-domains={{ .Cluster.ConfigItems.skipper_nebius_letsencrypt_domains }}
+{{- if ne .Cluster.ConfigItems.skipper_nebius_letsencrypt_directory_url "" }}
+        - -letsencrypt-directory-url={{ .Cluster.ConfigItems.skipper_nebius_letsencrypt_directory_url }}
+{{- end }}
 {{- end }}
         - -keepalive-backend=30s
         - -max-idle-connection-backend=0
