@@ -58,7 +58,11 @@ spec:
                 - -c
                 - |
                   set -eu
-                  KUBECTL=/kube-component
+                  if [ -x /kubectl ]; then
+                    KUBECTL=/kubectl
+                  else
+                    KUBECTL=/kube-component
+                  fi
                   TARGET=$("$KUBECTL" get svc skipper-ingress -n kube-system -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
                   if [ -z "$TARGET" ]; then
                     echo "skipper-ingress LoadBalancer IP not assigned yet"
