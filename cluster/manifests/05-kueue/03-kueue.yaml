@@ -3612,34 +3612,4 @@ webhooks:
         resources:
           - xgboostjobs
     sideEffects: None
----
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-metadata:
-  labels:
-    helm.sh/chart: kueue-0.19.4
-    app.kubernetes.io/name: kueue
-    app.kubernetes.io/instance: kueue
-    control-plane: controller-manager
-    app.kubernetes.io/version: "v0.19.4"
-    app.kubernetes.io/managed-by: Helm
-  name: 'kueue-controller-manager-metrics-monitor'
-  namespace: 'kueue-system'
-spec:
-  selector:
-    matchLabels:
-      helm.sh/chart: kueue-0.19.4
-      app.kubernetes.io/name: kueue
-      app.kubernetes.io/instance: kueue
-      control-plane: controller-manager
-      app.kubernetes.io/version: "v0.19.4"
-      app.kubernetes.io/managed-by: Helm
-      app.kubernetes.io/component: metrics-service
-  endpoints:
-    - path: /metrics
-      port: https
-      scheme: https
-      bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
-      tlsConfig:
-        insecureSkipVerify: true
 {{- end }}
