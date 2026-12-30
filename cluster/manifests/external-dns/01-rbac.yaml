@@ -29,14 +29,23 @@ rules:
 - apiGroups: ["networking.k8s.io"]
   resources: ["ingresses"]
   verbs: ["get", "list", "watch"]
-{{- if ne .Cluster.Provider "zalando-nebius" }}
 - apiGroups: ["zalando.org"]
   resources: ["routegroups"]
   verbs: ["get", "list", "watch"]
-{{- end }}
 - apiGroups: ["discovery.k8s.io"]
   resources: ["endpointslices"]
   verbs: ["get", "list", "watch"]
+{{- if eq .Cluster.Provider "zalando-nebius" }}
+- apiGroups: ["networking.k8s.io"]
+  resources: ["ingresses"]
+  verbs: ["patch"]
+- apiGroups: ["zalando.org"]
+  resources: ["routegroups"]
+  verbs: ["patch"]
+- apiGroups: ["zalando.org"]
+  resources: ["stacks"]
+  verbs: ["get", "list", "patch"]
+{{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
