@@ -157,7 +157,7 @@ var _ = describe("[HPA] Horizontal pod autoscaling (scale resource: Custom Metri
 			scaledReplicas:  scaledReplicas,
 			deployment:      simplePodDeployment(DeploymentName, int32(initialReplicas)),
 			routegroup:      routegroup,
-			hpa:             externalRPSHPA(DeploymentName, hostName, "100", metricTarget),
+			hpa:             externalRPSHPA(DeploymentName, hostName, "100", metricTarget, int32(1)),
 			service:         createServiceTypeClusterIP(DeploymentName, labels, 80, targetPort),
 			auxDeployments: []*appsv1.Deployment{
 				createVegetaDeployment(targetUrl, metricValue),
@@ -165,21 +165,56 @@ var _ = describe("[HPA] Horizontal pod autoscaling (scale resource: Custom Metri
 		}
 		tc.Run()
 	})
+
+	It("should scale up from 0 replicas with external metric based on hostname RPS [CustomMetricsAutoscaling] [Zalando]", func() {
+		hostName := fmt.Sprintf("%s-%d.%s", DeploymentName, time.Now().UTC().Unix(), E2EHostedZone())
+
+		initialReplicas := 1
+		scaledReplicas := 1
+		metricValue := 10
+		metricTarget := int64(metricValue)
+		labels := map[string]string{
+			"application": DeploymentName,
+		}
+		port := 80
+		targetPort := 8000
+		targetUrl := hostName + "/metrics"
+		routegroup := createRouteGroup(DeploymentName, hostName, f.Namespace.Name, labels, nil, port)
+		tc := HPAScaleFromZeroTestCase{
+			CustomMetricTestCase: CustomMetricTestCase{
+				framework:       f,
+				kubeClient:      cs,
+				rgClient:        rgcs,
+				jig:             jig,
+				initialReplicas: initialReplicas,
+				scaledReplicas:  scaledReplicas,
+				deployment:      simplePodDeployment(DeploymentName, int32(initialReplicas)),
+				routegroup:      routegroup,
+				hpa:             externalRPSHPA(DeploymentName, hostName, "100", metricTarget, int32(0)),
+				service:         createServiceTypeClusterIP(DeploymentName, labels, 80, targetPort),
+			},
+			metricValue: metricValue,
+			targetUrl:   targetUrl,
+		}
+		tc.Run()
+	})
 })
 
 type CustomMetricTestCase struct {
-	framework       *framework.Framework
-	hpa             *autoscaling.HorizontalPodAutoscaler
-	kubeClient      kubernetes.Interface
-	rgClient        rgclient.Interface
-	jig             *ingressTestJig
-	deployment      *appsv1.Deployment
+	framework  *framework.Framework
+	kubeClient kubernetes.Interface
+	rgClient   rgclient.Interface
+	jig        *ingressTestJig
+
 	initialReplicas int
 	scaledReplicas  int
-	ingress         *netv1.Ingress
-	routegroup      *rgv1.RouteGroup
-	service         *corev1.Service
-	auxDeployments  []*appsv1.Deployment
+
+	hpa            *autoscaling.HorizontalPodAutoscaler
+	deployment     *appsv1.Deployment
+	ingress        *netv1.Ingress
+	routegroup     *rgv1.RouteGroup
+	service        *corev1.Service
+	auxDeployments []*appsv1.Deployment
 }
 
 func (tc *CustomMetricTestCase) Run() {
@@ -240,6 +275,74 @@ func (tc *CustomMetricTestCase) Run() {
 	_, err = tc.kubeClient.AutoscalingV2().HorizontalPodAutoscalers(ns).Create(context.TODO(), tc.hpa, metav1.CreateOptions{})
 	framework.ExpectNoError(err)
 
+	waitForReplicas(tc.deployment.ObjectMeta.Name, tc.framework.Namespace.ObjectMeta.Name, tc.kubeClient, 15*time.Minute, tc.scaledReplicas)
+
+}
+
+// Extends CustomMetricTestCase with additional fields for testing HPA scaling from zero replicas.
+type HPAScaleFromZeroTestCase struct {
+	CustomMetricTestCase
+	metricValue int
+	targetUrl   string
+}
+
+func (tc *HPAScaleFromZeroTestCase) Run() {
+	By("By creating a deployment with an HPA and custom metrics Configured")
+	ns := tc.framework.Namespace.Name
+
+	// check if RouteGroup needs to be created
+	if tc.routegroup != nil {
+		// Create a Service for the RouteGroup
+		_, err := tc.kubeClient.CoreV1().Services(ns).Create(context.TODO(), tc.service, metav1.CreateOptions{})
+		framework.ExpectNoError(err)
+
+		// Create a RouteGroup since RPS based scaling relies on it
+		rgCreate, err := tc.rgClient.ZalandoV1().RouteGroups(ns).Create(context.TODO(), tc.routegroup, metav1.CreateOptions{})
+		framework.ExpectNoError(err)
+		// Clean up the RouteGroup so we don't leak route53 records
+		defer func() {
+			_ = tc.rgClient.ZalandoV1().RouteGroups(ns).Delete(context.TODO(), rgCreate.Name, metav1.DeleteOptions{})
+		}()
+
+		_, err = waitForRouteGroup(tc.rgClient, rgCreate.Name, rgCreate.Namespace, 10*time.Minute)
+		framework.ExpectNoError(err)
+	}
+
+	// 1. Create a deployment
+	_, err := tc.kubeClient.AppsV1().Deployments(ns).Create(context.TODO(), tc.deployment, metav1.CreateOptions{})
+	framework.ExpectNoError(err)
+	// Wait for the deployment to scale to initialReplicas
+	waitForReplicas(tc.deployment.ObjectMeta.Name, tc.framework.Namespace.ObjectMeta.Name, tc.kubeClient, 15*time.Minute, tc.initialReplicas)
+
+	// 2. Create a vegeta deployment with an idle workload.
+	// Since we cannot set -rate=0, as that implies infinite requests, we bound the rate with duration
+	// after which the service will become idle and not generate any load, resulting in 0 RPS.
+	// The 1hr sleep will prevent the container from exiting and the Pod restarting the container to regenerate the load.
+	idleLoadDeployment := createVegetaDeployment(tc.targetUrl, tc.metricValue)
+	cmd := fmt.Sprintf("echo 'GET https://%s' | vegeta attack -rate=%d -duration=10s; sleep 3600", tc.targetUrl, tc.metricValue)
+	idleLoadDeployment.Spec.Template.Spec.Containers[0].Args = []string{cmd}
+	_, err = tc.kubeClient.AppsV1().Deployments(ns).Create(context.TODO(), idleLoadDeployment, metav1.CreateOptions{})
+	framework.ExpectNoError(err)
+	waitForReplicas(idleLoadDeployment.ObjectMeta.Name, tc.framework.Namespace.ObjectMeta.Name, tc.kubeClient, 15*time.Minute, int(*(idleLoadDeployment.Spec.Replicas)))
+
+	// 3. Create the HPA to let the deployment scale down to zero based on the new metric value.
+	_, err = tc.kubeClient.AutoscalingV2().HorizontalPodAutoscalers(ns).Create(context.TODO(), tc.hpa, metav1.CreateOptions{})
+	framework.ExpectNoError(err)
+
+	// 4. Wait for Pod deployment replicas to be zero
+	waitForReplicas(tc.deployment.ObjectMeta.Name, tc.framework.Namespace.ObjectMeta.Name, tc.kubeClient, 15*time.Minute, 0)
+
+	// 5. Update the vegeta deployment back to metric value provided in the test case.
+	vegetaDeployment, err := tc.kubeClient.AppsV1().Deployments(ns).Get(context.TODO(), "example-app-vegeta", metav1.GetOptions{})
+	framework.ExpectNoError(err)
+	cmd = fmt.Sprintf("echo 'GET https://%s' | vegeta attack -rate=%d", tc.targetUrl, tc.metricValue)
+	newVegetaDeployment := vegetaDeployment.DeepCopy()
+	newVegetaDeployment.Spec.Template.Spec.Containers[0].Args = []string{cmd}
+	_, err = tc.kubeClient.AppsV1().Deployments(ns).Update(context.TODO(), newVegetaDeployment, metav1.UpdateOptions{})
+	framework.ExpectNoError(err)
+	waitForReplicas(newVegetaDeployment.ObjectMeta.Name, tc.framework.Namespace.ObjectMeta.Name, tc.kubeClient, 15*time.Minute, 1)
+
+	// 5. Wait for the HPA to scale up the test case deployment
 	waitForReplicas(tc.deployment.ObjectMeta.Name, tc.framework.Namespace.ObjectMeta.Name, tc.kubeClient, 15*time.Minute, tc.scaledReplicas)
 
 }
@@ -420,7 +523,7 @@ func podMetricHPA(deploymentName string, metricTargets map[string]int64) *autosc
 	}
 }
 
-func externalRPSHPA(deploymentName, host, weight string, target int64) *autoscaling.HorizontalPodAutoscaler {
+func externalRPSHPA(deploymentName, host, weight string, target int64, minReplicas int32) *autoscaling.HorizontalPodAutoscaler {
 	return externalHPA(
 		deploymentName,
 		map[string]int64{"foo": target},
@@ -428,11 +531,11 @@ func externalRPSHPA(deploymentName, host, weight string, target int64) *autoscal
 			"metric-config.external.foo.requests-per-second/hostnames": host,
 			"metric-config.external.foo.requests-per-second/weight":    weight,
 		},
+		minReplicas,
 	)
 }
 
-func externalHPA(deploymentName string, metricNameTargets map[string]int64, annotations map[string]string) *autoscaling.HorizontalPodAutoscaler {
-	var minReplicas int32 = 1
+func externalHPA(deploymentName string, metricNameTargets map[string]int64, annotations map[string]string, minReplicas int32) *autoscaling.HorizontalPodAutoscaler {
 	metrics := []autoscaling.MetricSpec{}
 	for metricName, target := range metricNameTargets {
 		metrics = append(metrics, autoscaling.MetricSpec{
